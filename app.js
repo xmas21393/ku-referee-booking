@@ -73,6 +73,6 @@ function render(){
   logit("สร้างงาน "+d.get("sport")+" "+d.get("date"));render();toast("เปิดรับสมัครแล้ว")}}
 
 $("user").innerHTML=USERS.map(function(u){return '<option value="'+u.id+'">'+u.name+'</option>'}).join("");
-$("user").onchange=function(){cur=USERS.filter(function(u){return u.id===this.value})[0];render()};
+$("user").onchange=function(){var v=this.value;cur=USERS.filter(function(u){return u.id===v})[0];render()};
 $("reset").onclick=function(){S=seed();save();render();toast("รีเซ็ตแล้ว")};
 render();
