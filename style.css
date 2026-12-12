@@ -49,3 +49,6 @@ label{font-size:.85rem;color:var(--muted);display:flex;flex-direction:column;gap
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:10px;font-size:.9rem;max-width:90%}
 .note{background:var(--gold-soft);border-radius:10px;padding:8px 12px;font-size:.85rem;margin-bottom:14px}
 .empty{color:var(--muted);text-align:center;padding:24px}
+.auth{max-width:460px;margin:0 auto}
+.auth form{display:grid;grid-template-columns:1fr;gap:10px}
+.auth a{color:var(--green)}

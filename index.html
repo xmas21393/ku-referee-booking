@@ -11,11 +11,12 @@
 <header><div class="wrap">
 <h1>ระบบจองผู้ตัดสินกีฬา</h1>
 <p class="sub">คณะสังคมศาสตร์ มหาวิทยาลัยเกษตรศาสตร์ (ต้นแบบ ข้อมูลทั้งหมดเป็นตัวอย่าง)</p>
-<div class="me"><span>ทดลองใช้ในฐานะ</span><select id="user" aria-label="เลือกผู้ใช้ตัวอย่าง"></select><button class="btn gold" id="reset">รีเซ็ตข้อมูลตัวอย่าง</button></div>
+<div class="me" id="me"></div>
 <nav id="nav"></nav>
 </div></header>
 <main><div class="wrap" id="view"></div></main>
 <div class="toast" id="toast" hidden></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
