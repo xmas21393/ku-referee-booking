@@ -1,80 +1,60 @@
-// ku-referee-booking/js/snow.js
 (function () {
-  const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (prefersReducedMotion) return;
+  if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
-  const canvas = document.createElement('canvas');
-  canvas.id = 'christmas-snow-canvas';
-  canvas.setAttribute('aria-hidden', 'true');
+  const canvas = document.createElement("canvas");
+  canvas.id = "xmas-snow-canvas";
   Object.assign(canvas.style, {
-    position: 'fixed',
-    inset: '0',
-    width: '100vw',
-    height: '100vh',
-    pointerEvents: 'none',
-    zIndex: '5',
+    position: "fixed",
+    inset: "0",
+    width: "100%",
+    height: "100%",
+    pointerEvents: "none",
+    zIndex: "9999"
   });
-  document.body.prepend(canvas);
+  document.body.appendChild(canvas);
 
-  const ctx = canvas.getContext('2d');
-  let width = 0;
-  let height = 0;
-  let flakes = [];
-
-  function createFlake() {
-    const isMobile = window.innerWidth < 640;
-    return {
-      x: Math.random() * width,
-      y: Math.random() * height - height,
-      r: isMobile ? 1.5 + Math.random() * 2.5 : 2 + Math.random() * 3.5,
-      speedY: 0.6 + Math.random() * 1.2,
-      driftX: -0.4 + Math.random() * 0.8,
-      swing: Math.random() * Math.PI * 2,
-      swingSpeed: 0.01 + Math.random() * 0.02,
-      opacity: 0.35 + Math.random() * 0.5,
-    };
-  }
+  const ctx = canvas.getContext("2d");
+  let w = 0, h = 0;
+  const flakes = [];
+  const COUNT = 45;
 
   function resize() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    width = window.innerWidth;
-    height = window.innerHeight;
-    canvas.width = Math.floor(width * dpr);
-    canvas.height = Math.floor(height * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    w = canvas.width = window.innerWidth;
+    h = canvas.height = window.innerHeight;
+  }
 
-    const targetCount = width < 640 ? 28 : 55;
-    flakes = Array.from({ length: targetCount }, createFlake);
-    flakes.forEach((f) => {
-      f.y = Math.random() * height;
+  window.addEventListener("resize", resize);
+  resize();
+
+  for (let i = 0; i < COUNT; i++) {
+    flakes.push({
+      x: Math.random() * w,
+      y: Math.random() * h,
+      r: Math.random() * 2.5 + 1.2,
+      d: Math.random() * 0.7 + 0.4,
+      drift: Math.random() * 0.6 - 0.3
     });
   }
 
   function draw() {
-    ctx.clearRect(0, 0, width, height);
-
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = "rgba(255, 255, 255, 0.82)";
+    ctx.beginPath();
     for (const f of flakes) {
-      f.swing += f.swingSpeed;
-      f.y += f.speedY;
-      f.x += f.driftX + Math.sin(f.swing) * 0.35;
-
-      if (f.y > height + 10) {
-        f.y = -10;
-        f.x = Math.random() * width;
-      }
-      if (f.x > width + 10) f.x = -10;
-      if (f.x < -10) f.x = width + 10;
-
-      ctx.beginPath();
+      ctx.moveTo(f.x, f.y);
       ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(255, 255, 255, ${f.opacity})`;
-      ctx.fill();
+      f.y += f.d;
+      f.x += f.drift;
+      if (f.y > h) {
+        f.y = -5;
+        f.x = Math.random() * w;
+      }
+      if (f.x > w) f.x = 0;
+      if (f.x < 0) f.x = w;
     }
-
+    ctx.fill();
     requestAnimationFrame(draw);
   }
 
-  window.addEventListener('resize', resize);
-  resize();
   draw();
 })();
