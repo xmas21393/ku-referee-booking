@@ -3,7 +3,8 @@ async function loadData() {
   var q = [
     sb.from("events").select("*").order("event_date").order("start_hour"),
     sb.from("slot_board").select("*").order("position"),
-    sb.from("slots").select("id,position,checked_in,events(sport,event_date,start_hour,end_hour)").eq("user_id", me.id)
+    sb.from("slots").select("id,position,checked_in,events(id,sport,event_date,start_hour,end_hour,status,cancel_reason)").eq("user_id", me.id),
+    sb.from("event_notices").select("*").order("created_at", { ascending: false }).limit(50)
   ];
   if (me.role === "admin") {
     q.push(sb.from("profiles").select("id,student_id,full_name,role"));
@@ -12,8 +13,11 @@ async function loadData() {
   }
   var r = await Promise.all(q);
   r.forEach(function (x) { if (x.error) toast("โหลดข้อมูลไม่สำเร็จ: " + x.error.message); });
-  D.events = r[0].data || []; D.board = r[1].data || []; D.mine = r[2].data || [];
-  if (me.role === "admin") { D.users = r[3].data || []; D.log = r[4].data || []; D.done = r[5].data || []; }
+  D.events = r[0].data || [];
+  D.board = r[1].data || [];
+  D.mine = r[2].data || [];
+  D.notices = r[3].data || [];
+  if (me.role === "admin") { D.users = r[4].data || []; D.log = r[5].data || []; D.done = r[6].data || []; }
 }
 
 async function act(rpc, args, okMsg) {
@@ -24,4 +28,3 @@ async function act(rpc, args, okMsg) {
   toast(okMsg);
   await loadData(); render();
 }
-
