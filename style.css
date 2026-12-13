@@ -458,3 +458,12 @@ body.theme-christmas .slot.free {
   height: 18px;
   flex: 0 0 auto;
 }
+/* เปลี่ยนพื้นหลังเว็บจากสีขาวจ้าเป็นสีเขียวเข้มล้วน + ลายเส้นผู้ตัดสิน/นกหวีด */
+html,
+body,
+body.theme-christmas {
+  background-color: #0b2419 !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%3Cg fill='none' stroke='%235fd1a0' stroke-opacity='0.09' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='62' cy='52' r='13'/%3E%3Cpath d='M42 82c0-11 9-16 20-16s20 5 20 16v14H42z'/%3E%3Cpath d='M33 70h58'/%3E%3Ccircle cx='152' cy='154' r='16'/%3E%3Cpath d='M136 154H98l-8 10h36l5 7h17'/%3E%3C/g%3E%3C/svg%3E") !important;
+  background-repeat: repeat !important;
+  background-size: 220px 220px !important;
+}
