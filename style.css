@@ -428,3 +428,33 @@ body.theme-christmas .btn.gold {
   color: #17261e;
   vertical-align: middle;
 }
+/* เปลี่ยนช่องว่างให้เป็นสีเดียวล้วน (ไม่ขาวจ้า) พร้อมรูปการ์ตูนผู้ตัดสิน/นกหวีดแบบ SVG */
+.slot.free {
+  background-color: #163b2b;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%235fd1a0' stroke-opacity='0.14' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='60' cy='28' r='11'/%3E%3Cpath d='M42 54c0-9 8-14 18-14s18 5 18 14v12H42z'/%3E%3Cpath d='M34 44h52'/%3E%3Ccircle cx='78' cy='86' r='13'/%3E%3Cpath d='M65 86H34l-6 8h28l4 6h14'/%3E%3C/g%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right -8px bottom -8px;
+  background-size: 68px 68px;
+  border-color: #34d399;
+}
+
+body.theme-christmas .slot.free {
+  background-color: #173a2c;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%23facc15' stroke-opacity='0.16' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='60' cy='28' r='11'/%3E%3Cpath d='M42 54c0-9 8-14 18-14s18 5 18 14v12H42z'/%3E%3Cpath d='M34 44h52'/%3E%3Ccircle cx='78' cy='86' r='13'/%3E%3Cpath d='M65 86H34l-6 8h28l4 6h14'/%3E%3C/g%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right -8px bottom -8px;
+  background-size: 68px 68px;
+  border-color: #facc15;
+}
+
+.ref-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ref-badge svg {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+}
