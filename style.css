@@ -395,3 +395,36 @@ body.theme-christmas .btn.gold {
   background: #facc15;
   color: #18241e;
 }
+/* กล่องเน้นงานที่ใกล้ถึงวันแข่ง */
+.urgent-box {
+  border-color: var(--gold);
+  background: linear-gradient(180deg, var(--gold-soft) 0%, var(--surface) 55%);
+}
+
+.urgent-card {
+  border-left: 5px solid var(--gold);
+}
+
+.urgent-list {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.urgent-item {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+.urgent-badge {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 99px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  background: var(--gold);
+  color: #17261e;
+  vertical-align: middle;
+}
