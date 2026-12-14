@@ -66,6 +66,11 @@ function selectCalendarDate(iso) {
   render();
 }
 
+function clearCalendarDate() {
+  selectedCalDate = "";
+  render();
+}
+
 function calendarScheduleHtml() {
   if (!showCalendarBox) return "";
   var monthNames = ["มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน", "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"];
@@ -107,6 +112,10 @@ function calendarScheduleHtml() {
     '</button>';
   }
 
+  var clearBar = selectedCalDate
+    ? '<div style="margin-top:10px;display:flex;justify-content:space-between;align-items:center"><span class="tag">กำลังแสดงงานวันที่ ' + dt(selectedCalDate) + '</span><button type="button" class="btn alt" style="padding:3px 10px;font-size:0.8rem" onclick="clearCalendarDate()">ล้างตัวกรองวันที่</button></div>'
+    : "";
+
   return '<div class="card">' +
     '<div class="row" style="align-items:center">' +
       '<div><h3>ปฏิทินตารางงานผู้ตัดสิน</h3><div class="meta">จุดสีเขียว = มีงานแข่ง &bull; จุดสีส้ม = งานที่คุณจองไว้ (คลิกที่วันที่เพื่อกรอง)</div></div>' +
@@ -117,7 +126,7 @@ function calendarScheduleHtml() {
       '</div>' +
     '</div>' +
     '<div class="cal-grid">' + heads + cells + '</div>' +
-    (selectedCalDate ? '<div style="margin-top:10px;display:flex;justify-content:space-between;align-items:center"><span class="tag">กำลังแสดงงานวันที่ ' + dt(selectedCalDate) + '</span><button type="button" class="btn alt" style="padding:3px 10px;font-size:0.8rem" onclick="selectCalendarDate(&quot;&quot;)"">ล้างตัวกรองวันที่</button></div>' : '') +
+    clearBar +
   '</div>';
 }
 
