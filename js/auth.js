@@ -3,9 +3,12 @@ async function boot() {
   var r = await sb.auth.getSession();
   var s = r.data && r.data.session;
   if (!s) { me = null; return render(); }
-  var p = await sb.from("profiles").select("id,student_id,full_name,phone,role").eq("id", s.user.id).single();
+  var p = await sb.from("profiles")
+    .select("id,student_id,full_name,phone,contact_info,fav_sport,avatar_icon,role")
+    .eq("id", s.user.id)
+    .single();
   if (p.error) { toast("โหลดโปรไฟล์ไม่สำเร็จ: " + p.error.message); me = null; return render(); }
-  me = p.data;
+  me = Object.assign({ email: s.user.email || "" }, p.data);
   await loadData();
   render();
 }
@@ -38,4 +41,3 @@ function bindAuth() {
     boot();
   };
 }
-
