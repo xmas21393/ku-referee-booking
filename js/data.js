@@ -3,7 +3,7 @@ async function loadData() {
   var q = [
     sb.from("events").select("*").order("event_date").order("start_hour"),
     sb.from("slot_board").select("*").order("position"),
-    sb.from("slots").select("id,position,checked_in,events(id,sport,event_date,start_hour,end_hour,status,cancel_reason)").eq("user_id", me.id),
+    sb.from("slots").select("id,position,checked_in,paid,events(id,sport,venue,event_date,start_hour,end_hour,pay_baht,status,cancel_reason)").eq("user_id", me.id),
     sb.from("event_notices").select("*").order("created_at", { ascending: false }).limit(50)
   ];
   if (isStaff()) {
@@ -11,7 +11,7 @@ async function loadData() {
   }
   if (me.role === "admin") {
     q.push(sb.from("audit_log").select("at,actor,action,detail").order("at", { ascending: false }).limit(40));
-    q.push(sb.from("slots").select("user_id,events(start_hour,end_hour)").eq("checked_in", true));
+    q.push(sb.from("slots").select("user_id,paid,events(start_hour,end_hour,pay_baht)").eq("checked_in", true));
   }
   var r = await Promise.all(q);
   r.forEach(function (x) { if (x.error) toast("โหลดข้อมูลไม่สำเร็จ: " + x.error.message); });

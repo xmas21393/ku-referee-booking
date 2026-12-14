@@ -1,4 +1,4 @@
-/* หน้าแอดมิน: จัดการผู้ใช้และสิทธิ์ ดูข้อมูลติดต่อ สรุปชั่วโมง และประวัติการทำรายการ */
+/* หน้าแอดมิน: จัดการผู้ใช้และสิทธิ์ ดูข้อมูลติดต่อ ส่งออก Excel/CSV สรุปชั่วโมงและค่าตอบแทน และประวัติ */
 function setAdminUserRole(userId, role) {
   if (me && String(me.id) === String(userId) && role !== "admin") {
     toast("ไม่สามารถลดสิทธิ์แอดมินของบัญชีตัวเองได้");
@@ -27,10 +27,56 @@ function setAdminUserRole(userId, role) {
     });
 }
 
+function exportHoursCsv() {
+  var tot = {}, paidSum = {}, unpaidSum = {};
+  D.done.forEach(function (s) {
+    var h = s.events.end_hour - s.events.start_hour;
+    var pay = s.events.pay_baht || 0;
+    tot[s.user_id] = (tot[s.user_id] || 0) + h;
+    if (s.paid) paidSum[s.user_id] = (paidSum[s.user_id] || 0) + pay;
+    else unpaidSum[s.user_id] = (unpaidSum[s.user_id] || 0) + pay;
+  });
+
+  var lines = [
+    ["รหัสนิสิต", "ชื่อ-นามสกุล", "ช่องทางติดต่อ", "กีฬาที่ถนัด", "ชั่วโมงที่นับแล้ว", "ค่าตอบแทนที่จ่ายแล้ว (บาท)", "ค่าตอบแทนค้างจ่าย (บาท)"].join(",")
+  ];
+
+  D.users.filter(function (u) { return (u.role || "student") === "student"; }).forEach(function (u) {
+    var row = [
+      '"' + String(u.student_id || "-").replace(/"/g, '""') + '"',
+      '"' + String(u.full_name || "-").replace(/"/g, '""') + '"',
+      '"' + String(u.contact_info || u.phone || "-").replace(/"/g, '""') + '"',
+      '"' + String(u.fav_sport || "-").replace(/"/g, '""') + '"',
+      tot[u.id] || 0,
+      paidSum[u.id] || 0,
+      unpaidSum[u.id] || 0
+    ];
+    lines.push(row.join(","));
+  });
+
+  var csvContent = "\uFEFF" + lines.join("\r\n");
+  var blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement("a");
+  a.href = url;
+  a.download = "สรุปชั่วโมงผู้ตัดสิน_พลศึกษา_มก_" + today() + ".csv";
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  toast("ดาวน์โหลดไฟล์สรุปชั่วโมง (Excel/CSV) แล้ว");
+}
+
 function admin() {
-  var name = {}, tot = {}, r = "", l = "", uRows = "";
+  var name = {}, tot = {}, paidSum = {}, unpaidSum = {}, r = "", l = "", uRows = "";
   D.users.forEach(function (u) { name[u.id] = u.full_name; });
-  D.done.forEach(function (s) { tot[s.user_id] = (tot[s.user_id] || 0) + s.events.end_hour - s.events.start_hour; });
+  D.done.forEach(function (s) {
+    var h = s.events.end_hour - s.events.start_hour;
+    var pay = s.events.pay_baht || 0;
+    tot[s.user_id] = (tot[s.user_id] || 0) + h;
+    if (s.paid) paidSum[s.user_id] = (paidSum[s.user_id] || 0) + pay;
+    else unpaidSum[s.user_id] = (unpaidSum[s.user_id] || 0) + pay;
+  });
 
   D.users.forEach(function (u) {
     var curRole = u.role || "student";
@@ -55,7 +101,7 @@ function admin() {
   });
 
   D.users.filter(function (u) { return u.role === "student"; }).forEach(function (u) {
-    r += "<tr><td>" + esc(u.student_id) + "</td><td>" + esc(u.full_name) + "</td><td>" + (tot[u.id] || 0) + "</td></tr>";
+    r += "<tr><td>" + esc(u.student_id) + "</td><td>" + esc(u.full_name) + "</td><td>" + (tot[u.id] || 0) + "</td><td>" + (paidSum[u.id] || 0) + "</td><td>" + (unpaidSum[u.id] || 0) + "</td></tr>";
   });
 
   D.log.forEach(function (x) {
@@ -69,9 +115,14 @@ function admin() {
     '<div class="card"><h3>จัดการผู้ใช้และสิทธิ์</h3><div class="meta">เปลี่ยนสิทธิ์นิสิต ผู้จัดโครงการ หรือแอดมินผ่านหน้าเว็บได้ทันที</div><div class="note">เลือกสิทธิ์ใหม่ในช่องด้านขวา ระบบจะอัปเดตลง Supabase ทันทีโดยไม่ต้องรัน SQL</div><div class="scroll"><table><tr><th>ผู้ใช้งาน</th><th>รหัสนิสิต</th><th>สิทธิ์ปัจจุบัน</th><th>จัดการ / เปลี่ยนสิทธิ์</th></tr>' +
     (uRows || '<tr><td colspan="4" class="empty">ยังไม่มีข้อมูลผู้ใช้</td></tr>') +
     '</table></div></div>' +
-    '<div class="card"><h3>สรุปชั่วโมงนิสิต</h3><div class="scroll"><table><tr><th>รหัสนิสิต</th><th>ชื่อ</th><th>ชั่วโมงที่นับแล้ว</th></tr>' +
-    (r || '<tr><td colspan="3" class="empty">ยังไม่มีนิสิตสมัคร</td></tr>') +
-    '</table></div></div>' +
+    '<div class="card">' +
+      '<div class="row" style="margin-bottom:10px;align-items:center">' +
+        '<div><h3>สรุปชั่วโมงนิสิตและค่าตอบแทน</h3><div class="meta">รวมเฉพาะรายการที่เช็กชื่อเข้าร่วมแล้ว</div></div>' +
+        '<button type="button" class="btn gold" onclick="exportHoursCsv()">ส่งออก Excel / CSV</button>' +
+      '</div>' +
+      '<div class="scroll"><table><tr><th>รหัสนิสิต</th><th>ชื่อ</th><th>ชั่วโมงที่นับแล้ว</th><th>จ่ายแล้ว (บาท)</th><th>ค้างจ่าย (บาท)</th></tr>' +
+      (r || '<tr><td colspan="5" class="empty">ยังไม่มีนิสิตสมัคร</td></tr>') +
+      '</table></div></div>' +
     '<div class="card"><h3>ประวัติการจอง ยกเลิก และเช็กชื่อ</h3><div class="meta">ใครทำอะไรเมื่อไร ย้อนตรวจสอบได้ทุกรายการ</div><div class="scroll"><table><tr><th>เวลา</th><th>ผู้ทำรายการ</th><th>รายการ</th></tr>' +
     (l || '<tr><td colspan="3" class="empty">ยังไม่มีรายการ</td></tr>') +
     "</table></div></div>"

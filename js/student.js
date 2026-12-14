@@ -1,4 +1,4 @@
-/* หน้าของนิสิต: งานที่เปิดรับ จอง ยกเลิก ชั่วโมงของฉัน */
+/* หน้าของนิสิต: งานที่เปิดรับ จอง ยกเลิก ชั่วโมงของฉัน และพิมพ์สรุปชั่วโมง */
 var urgentDaysWindow = 3;
 
 function boardOf(eid) { return D.board.filter(function (b) { return b.event_id === eid; }); }
@@ -96,14 +96,75 @@ function jobs() {
   return list.length ? h : h + '<div class="empty">ยังไม่มีงานที่เปิดรับ</div>';
 }
 
+function printMyHours() {
+  var rowsHtml = "";
+  var totalHours = 0;
+  var totalPay = 0;
+  var sorted = D.mine.slice()
+    .filter(function (s) { return s.checked_in && s.events.status !== "cancelled"; })
+    .sort(function (a, b) { return a.events.event_date > b.events.event_date ? 1 : -1; });
+
+  sorted.forEach(function (s, idx) {
+    var e = s.events;
+    var h = e.end_hour - e.start_hour;
+    totalHours += h;
+    totalPay += (e.pay_baht || 0);
+    rowsHtml += "<tr>" +
+      "<td style='text-align:center'>" + (idx + 1) + "</td>" +
+      "<td>" + esc(dt(e.event_date)) + "</td>" +
+      "<td>" + esc(e.sport) + " (" + esc(e.venue || "-") + ")</td>" +
+      "<td style='text-align:center'>" + e.start_hour + ".00 - " + e.end_hour + ".00 น.</td>" +
+      "<td style='text-align:center'>ตำแหน่ง " + s.position + "</td>" +
+      "<td style='text-align:center'>" + h + "</td>" +
+      "<td style='text-align:center'>" + (s.paid ? "จ่ายแล้ว" : "รอจ่าย") + "</td>" +
+    "</tr>";
+  });
+
+  var w = window.open("", "_blank");
+  if (!w) return toast("เบราว์เซอร์บล็อกหน้าต่างพิมพ์ กรุณาอนุญาต Pop-up");
+  w.document.write(
+    '<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><title>ใบสรุปชั่วโมงปฏิบัติหน้าที่ผู้ตัดสินกีฬา</title>' +
+    '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap">' +
+    '<style>body{font-family:"Sarabun",sans-serif;color:#111;padding:32px;max-width:820px;margin:auto;line-height:1.6}' +
+    'h2,h3{margin:0;text-align:center} .sub{text-align:center;color:#444;margin-bottom:20px}' +
+    '.info{border:1px solid #ccc;border-radius:8px;padding:12px 16px;margin-bottom:18px;display:grid;grid-template-columns:1fr 1fr;gap:8px}' +
+    'table{width:100%;border-collapse:collapse;font-size:14px} th,td{border:1px solid #999;padding:7px 8px} th{background:#f2f2f2}' +
+    '.sign{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:48px;text-align:center}' +
+    '@media print{.no-print{display:none}}</style></head><body>' +
+    '<div class="no-print" style="text-align:right;margin-bottom:16px"><button onclick="window.print()" style="padding:8px 16px;font-size:15px;cursor:pointer">สั่งพิมพ์ / บันทึกเป็น PDF</button></div>' +
+    '<h2>แบบสรุปชั่วโมงการปฏิบัติหน้าที่ผู้ตัดสินกีฬา</h2>' +
+    '<div class="sub">สาขาวิชาพลศึกษา คณะศึกษาศาสตร์ มหาวิทยาลัยเกษตรศาสตร์</div>' +
+    '<div class="info">' +
+      '<div><strong>ชื่อ-นามสกุล:</strong> ' + esc(me.full_name || "-") + '</div>' +
+      '<div><strong>รหัสนิสิต:</strong> ' + esc(me.student_id || "-") + '</div>' +
+      '<div><strong>กีฬาที่ถนัด:</strong> ' + esc(me.fav_sport || "-") + '</div>' +
+      '<div><strong>วันที่พิมพ์เอกสาร:</strong> ' + new Date().toLocaleDateString("th-TH", { dateStyle: "long" }) + '</div>' +
+    '</div>' +
+    '<table><thead><tr><th>ลำดับ</th><th>วันที่</th><th>รายการแข่งขัน / สนาม</th><th>เวลา</th><th>ตำแหน่ง</th><th>จำนวน ชม.</th><th>ค่าตอบแทน</th></tr></thead><tbody>' +
+    (rowsHtml || '<tr><td colspan="7" style="text-align:center;padding:20px">ยังไม่มีรายการที่ผ่านการเช็กชื่อ</td></tr>') +
+    '</tbody><tfoot><tr><th colspan="5" style="text-align:right">รวมชั่วโมงปฏิบัติหน้าที่ทั้งหมด</th><th>' + totalHours + ' ชม.</th><th>' + totalPay + ' บ.</th></tr></tfoot></table>' +
+    '<div class="sign">' +
+      '<div>ลงชื่อ......................................................<br>(' + esc(me.full_name || "........................................") + ')<br>นิสิตผู้ปฏิบัติหน้าที่</div>' +
+      '<div>ลงชื่อ......................................................<br>(......................................................)<br>อาจารย์ / ผู้รับผิดชอบโครงการ</div>' +
+    '</div></body></html>'
+  );
+  w.document.close();
+}
+
 function mine() {
-  var done = 0, wait = 0, rows = "", upcomingMine = [];
+  var done = 0, wait = 0, paidTotal = 0, unpaidTotal = 0, rows = "", upcomingMine = [];
   D.mine.slice().sort(function (a, b) { return a.events.event_date < b.events.event_date ? 1 : -1; }).forEach(function (s) {
     var e = s.events, h = e.end_hour - e.start_hour;
     var isCancelled = e.status === "cancelled";
     var diff = dayDiffFromToday(e.event_date);
     if (!isCancelled) {
-      if (s.checked_in) done += h; else wait += h;
+      if (s.checked_in) {
+        done += h;
+        if (s.paid) paidTotal += (e.pay_baht || 0);
+        else unpaidTotal += (e.pay_baht || 0);
+      } else {
+        wait += h;
+      }
       if (!s.checked_in && diff >= 0 && diff <= urgentDaysWindow) {
         upcomingMine.push({ ev: e, pos: s.position, diff: diff });
       }
@@ -111,8 +172,11 @@ function mine() {
     var stBadge = isCancelled
       ? '<span class="tag" style="background:var(--red-soft);color:var(--red)">งานถูกยกเลิก</span>'
       : (s.checked_in ? '<span class="tag">เข้าร่วมแล้ว</span>' : '<span class="tag pay">รอเข้าร่วม</span>');
+    var payBadge = isCancelled
+      ? "-"
+      : (s.paid ? '<span class="tag">จ่ายแล้ว (' + (e.pay_baht || 0) + ' บ.)</span>' : '<span class="meta">รอจ่าย (' + (e.pay_baht || 0) + ' บ.)</span>');
     var dateLabel = dt(e.event_date) + (!isCancelled && diff >= 0 && diff <= urgentDaysWindow ? ' <span class="urgent-badge">' + esc(dueBadgeText(diff)) + '</span>' : '');
-    rows += "<tr><td>" + dateLabel + "</td><td>" + esc(e.sport) + "</td><td>ตำแหน่ง " + s.position + "</td><td>" + (isCancelled ? 0 : h) + "</td><td>" + stBadge + "</td></tr>";
+    rows += "<tr><td>" + dateLabel + "</td><td>" + esc(e.sport) + "</td><td>ตำแหน่ง " + s.position + "</td><td>" + (isCancelled ? 0 : h) + "</td><td>" + stBadge + "</td><td>" + payBadge + "</td></tr>";
   });
 
   var reminderHtml = "";
@@ -124,7 +188,21 @@ function mine() {
       }).join("") + '</div>';
   }
 
-  return reminderHtml + noticesBox() + '<div class="hours"><div><span class="meta">ชั่วโมงที่นับแล้ว</span><b>' + done + '</b></div><div><span class="meta">รอเข้าร่วม</span><b>' + wait + '</b></div></div><div class="card" style="margin-top:14px"><div class="scroll"><table><tr><th>วันที่</th><th>กีฬา</th><th>ตำแหน่ง</th><th>ชั่วโมง</th><th>สถานะ</th></tr>' + (rows || '<tr><td colspan="5" class="empty">ยังไม่มีประวัติ ไปที่ "งานที่เปิดรับ" เพื่อจองตำแหน่งแรก</td></tr>') + "</table></div></div>";
+  return reminderHtml + noticesBox() +
+    '<div class="hours">' +
+      '<div><span class="meta">ชั่วโมงที่นับแล้ว</span><b>' + done + '</b></div>' +
+      '<div><span class="meta">รอเข้าร่วม</span><b>' + wait + '</b></div>' +
+      '<div><span class="meta">ค่าตอบแทนที่ได้รับแล้ว</span><b>' + paidTotal + ' บ.</b></div>' +
+      '<div><span class="meta">ค่าตอบแทนค้างจ่าย</span><b>' + unpaidTotal + ' บ.</b></div>' +
+    '</div>' +
+    '<div class="card" style="margin-top:14px">' +
+      '<div class="row" style="margin-bottom:10px;align-items:center">' +
+        '<div><h3>ประวัติการปฏิบัติหน้าที่และค่าตอบแทน</h3></div>' +
+        '<button type="button" class="btn gold" onclick="printMyHours()">พิมพ์ใบสรุปชั่วโมง (PDF)</button>' +
+      '</div>' +
+      '<div class="scroll"><table><tr><th>วันที่</th><th>กีฬา</th><th>ตำแหน่ง</th><th>ชั่วโมง</th><th>สถานะ</th><th>ค่าตอบแทน</th></tr>' +
+      (rows || '<tr><td colspan="6" class="empty">ยังไม่มีประวัติ ไปที่ "งานที่เปิดรับ" เพื่อจองตำแหน่งแรก</td></tr>') +
+      "</table></div></div>";
 }
 
 function book(id) { act("book_slot", { p_slot_id: id }, "จองสำเร็จ"); }

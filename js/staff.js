@@ -1,4 +1,4 @@
-/* หน้าผู้จัดโครงการ: สร้างงาน แก้ไข/ยกเลิกงาน แจ้งผู้จอง เช็กชื่อ และดูโปรไฟล์ผู้จอง */
+/* หน้าผู้จัดโครงการ: สร้างงาน แก้ไข/ยกเลิกงาน แจ้งผู้จอง เช็กชื่อ จ่ายค่าตอบแทน และดูโปรไฟล์ผู้จอง */
 var editingEventId = null;
 var inspectingProfile = null;
 
@@ -160,11 +160,19 @@ function org() {
     h += '<div class="slots">';
     slots.forEach(function (b) {
       if (b.user_id) {
+        var payBadge = b.paid
+          ? '<span class="tag" style="margin-top:2px">จ่ายค่าตอบแทนแล้ว (' + ev.pay_baht + ' บ.)</span>'
+          : '<span class="tag pay" style="margin-top:2px">ยังไม่จ่าย (' + ev.pay_baht + ' บ.)</span>';
+        var payBtn = !isCancelled
+          ? '<button type="button" class="btn' + (b.paid ? " alt" : " gold") + '" style="padding:4px 8px;font-size:0.8rem" onclick="togglePaid(' + b.id + ',' + !b.paid + ')">' + (b.paid ? "ยกเลิกสถานะจ่ายเงิน" : "บันทึกจ่ายเงินแล้ว") + '</button>'
+          : "";
         h += '<div class="slot ' + (b.checked_in ? "done" : "taken") + '">' +
           '<span class="no">' + b.position + '</span>' +
           '<span class="who">' + esc(b.display_name) + '</span>' +
+          payBadge +
           '<button type="button" class="btn gold" style="padding:4px 8px;font-size:0.8rem" onclick="openRefereeProfile(\'' + esc(b.user_id) + '\',\'' + esc(b.display_name).replace(/'/g, "\\'") + '\',\'' + esc(ev.sport).replace(/'/g, "\\'") + '\',' + b.position + ')">ดูโปรไฟล์ / ติดต่อ</button>' +
           (!isCancelled ? '<button class="btn' + (b.checked_in ? " alt" : "") + '" onclick="checkin(' + b.id + "," + !b.checked_in + ')">' + (b.checked_in ? "ยกเลิกเช็กชื่อ" : "เช็กชื่อว่ามาจริง") + "</button>" : '<span class="meta">ยกเลิกงาน</span>') +
+          payBtn +
           "</div>";
       } else {
         h += '<div class="slot"><span class="no">' + b.position + '</span><span class="meta">' + (isCancelled ? "ปิดรับ" : "ยังไม่มีคนจอง") + '</span></div>';
@@ -176,3 +184,5 @@ function org() {
 }
 
 function checkin(id, v) { act("set_check_in", { p_slot_id: id, p_value: v }, v ? "เช็กชื่อแล้ว" : "ยกเลิกการเช็กชื่อแล้ว"); }
+
+function togglePaid(id, v) { act("set_paid", { p_slot_id: id, p_value: v }, v ? "บันทึกการจ่ายค่าตอบแทนแล้ว" : "ยกเลิกสถานะการจ่ายเงินแล้ว"); }
