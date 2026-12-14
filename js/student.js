@@ -117,7 +117,7 @@ function calendarScheduleHtml() {
       '</div>' +
     '</div>' +
     '<div class="cal-grid">' + heads + cells + '</div>' +
-    (selectedCalDate ? '<div style="margin-top:10px;display:flex;justify-content:space-between;align-items:center"><span class="tag">กำลังแสดงงานวันที่ ' + dt(selectedCalDate) + '</span><button type="button" class="btn alt" style="padding:3px 10px;font-size:0.8rem" onclick="selectCalendarDate('')">ล้างตัวกรองวันที่</button></div>' : '') +
+    (selectedCalDate ? '<div style="margin-top:10px;display:flex;justify-content:space-between;align-items:center"><span class="tag">กำลังแสดงงานวันที่ ' + dt(selectedCalDate) + '</span><button type="button" class="btn alt" style="padding:3px 10px;font-size:0.8rem" onclick="selectCalendarDate(&quot;&quot;)"">ล้างตัวกรองวันที่</button></div>' : '') +
   '</div>';
 }
 
