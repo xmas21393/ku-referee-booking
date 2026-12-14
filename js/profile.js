@@ -25,6 +25,8 @@ function selectAvatar(key) {
 }
 
 function profileView() {
+  if (!me) return '<div class="card empty">กรุณาเข้าสู่ระบบก่อน</div>';
+
   var currentKey = selectedAvatarKey || me.avatar_icon || "whistle";
   selectedAvatarKey = currentKey;
 
@@ -32,60 +34,63 @@ function profileView() {
   var avatarGrid = AVATAR_CHOICES.map(function (a) {
     var active = a.key === currentKey ? " on" : "";
     return '<button type="button" class="avatar-opt' + active + '" data-key="' + a.key + '" onclick="selectAvatar(\'' + a.key + '\')">' +
-      a.svg + '<span>' + esc(a.label) + '</span></button>';
+      a.svg + "<span>" + esc(a.label) + "</span></button>";
   }).join("");
 
   return '<div class="card">' +
     '<div class="row">' +
       '<div style="display:flex;gap:12px;align-items:center">' +
-        '<div class="profile-avatar-preview">' + avatarSvgByKey(currentKey) + '</div>' +
-        '<div><h3>' + esc(displayName) + ' <span class="tag">' + esc(roleName(me.role)) + '</span></h3>' +
-        '<div class="meta">' + esc(me.email || "") + (me.student_id ? " • รหัสนิสิต " + esc(me.student_id) : "") + '</div></div>' +
-      '</div>' +
-    '</div>' +
-  '</div>' +
+        '<div class="profile-avatar-preview">' + avatarSvgByKey(currentKey) + "</div>" +
+        "<div><h3>" + esc(displayName) + ' <span class="tag">' + esc(roleName(me.role)) + "</span></h3>" +
+        '<div class="meta">' + esc(me.email || "") + (me.student_id ? " • รหัสนิสิต " + esc(me.student_id) : "") + "</div></div>" +
+      "</div>" +
+    "</div>" +
+  "</div>" +
 
   '<div class="card">' +
-    '<h3>ปรับแต่งข้อมูลโปรไฟล์</h3>' +
+    "<h3>ปรับแต่งข้อมูลโปรไฟล์</h3>" +
     '<div class="meta" style="margin-bottom:12px">ชื่อที่ตั้งไว้จะแสดงในตารางจองตำแหน่งผู้ตัดสิน และข้อมูลติดต่อช่วยให้ผู้จัดประสานงานได้สะดวกขึ้น</div>' +
     '<form onsubmit="saveMyProfile(event)">' +
-      '<label style="margin-bottom:12px">เลือกไอคอนประจำตัว<div class="avatar-grid">' + avatarGrid + '</div></label>' +
+      '<label style="margin-bottom:12px">เลือกไอคอนประจำตัว<div class="avatar-grid">' + avatarGrid + "</div></label>" +
       '<div class="grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px">' +
         '<label>ชื่อ-นามสกุลที่แสดงในระบบ *<input id="pf_name" required maxlength="60" value="' + esc(displayName) + '" placeholder="เช่น คริสต์มาส เหลือสุข"></label>' +
         '<label>รหัสนิสิต (ถ้ามี)<input id="pf_sid" maxlength="20" value="' + esc(me.student_id || "") + '" placeholder="เช่น 6710xxxxxx"></label>' +
         '<label>เบอร์โทร / LINE ID สำหรับติดต่อ<input id="pf_contact" maxlength="80" value="' + esc(me.contact_info || "") + '" placeholder="เช่น 08x-xxx-xxxx / line: chris"></label>' +
         '<label>ชนิดกีฬาที่ถนัดตัดสิน<input id="pf_sport" maxlength="80" value="' + esc(me.fav_sport || "") + '" placeholder="เช่น ฟุตซอล, บาสเกตบอล, กรีฑา"></label>' +
-      '</div>' +
+      "</div>" +
       '<div style="margin-top:14px;display:flex;gap:8px;align-items:center">' +
         '<button type="submit" class="btn gold">บันทึกการเปลี่ยนแปลง</button>' +
-      '</div>' +
-    '</form>' +
-  '</div>';
+      "</div>" +
+    "</form>" +
+  "</div>";
 }
 
 async function saveMyProfile(ev) {
   ev.preventDefault();
-  var payload = {
-    p_full_name: $("pf_name").value,
-    p_student_id: $("pf_sid").value,
-    p_contact_info: $("pf_contact").value,
-    p_fav_sport: $("pf_sport").value,
-    p_avatar_icon: selectedAvatarKey || "whistle"
-  };
+  try {
+    var payload = {
+      p_full_name: $("pf_name").value,
+      p_student_id: $("pf_sid").value,
+      p_contact_info: $("pf_contact").value,
+      p_fav_sport: $("pf_sport").value,
+      p_avatar_icon: selectedAvatarKey || "whistle"
+    };
 
-  var res = await sb.rpc("update_my_profile", payload);
-  if (res.error) {
-    toast(res.error.message || "บันทึกโปรไฟล์ไม่สำเร็จ");
-    return;
+    var res = await sb.rpc("update_my_profile", payload);
+    if (res && res.error) {
+      toast(res.error.message || "บันทึกโปรไฟล์ไม่สำเร็จ");
+      return;
+    }
+
+    me.full_name = payload.p_full_name.trim();
+    me.student_id = payload.p_student_id.trim();
+    me.contact_info = payload.p_contact_info.trim();
+    me.fav_sport = payload.p_fav_sport.trim();
+    me.avatar_icon = payload.p_avatar_icon;
+
+    toast("บันทึกโปรไฟล์เรียบร้อยแล้ว");
+    if (typeof render === "function") render();
+  } catch (err) {
+    toast((err && err.message) ? err.message : "เกิดข้อผิดพลาดระหว่างบันทึก");
   }
-
-  me.full_name = payload.p_full_name.trim();
-  me.student_id = payload.p_student_id.trim();
-  me.contact_info = payload.p_contact_info.trim();
-  me.fav_sport = payload.p_fav_sport.trim();
-  me.avatar_icon = payload.p_avatar_icon;
-
-  toast("บันทึกโปรไฟล์เรียบร้อยแล้ว");
-  if (typeof boot === "function") await boot();
-  else render();
 }
