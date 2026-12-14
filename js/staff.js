@@ -1,5 +1,77 @@
-/* หน้าผู้จัดโครงการ: สร้างงาน แก้ไข/ยกเลิกงาน แจ้งผู้จอง เช็กชื่อ */
+/* หน้าผู้จัดโครงการ: สร้างงาน แก้ไข/ยกเลิกงาน แจ้งผู้จอง เช็กชื่อ และดูโปรไฟล์ผู้จอง */
 var editingEventId = null;
+var inspectingProfile = null;
+
+function findUserProfile(userId) {
+  return (D.users || []).find(function (u) { return String(u.id) === String(userId); }) || null;
+}
+
+function openRefereeProfile(userId, fallbackName, sportName, positionNo) {
+  var u = findUserProfile(userId) || {};
+  inspectingProfile = {
+    id: userId,
+    full_name: u.full_name || fallbackName || "ไม่ระบุชื่อ",
+    student_id: u.student_id || "",
+    contact_info: u.contact_info || u.phone || "",
+    fav_sport: u.fav_sport || "",
+    avatar_icon: u.avatar_icon || "whistle",
+    role: u.role || "student",
+    sportName: sportName || "",
+    positionNo: positionNo || ""
+  };
+  render();
+}
+
+function closeRefereeProfile() {
+  inspectingProfile = null;
+  render();
+}
+
+function copyContactText(text) {
+  if (!text) return;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(function () {
+      toast("คัดลอกข้อมูลติดต่อแล้ว: " + text);
+    }).catch(function () {
+      toast("ข้อมูลติดต่อ: " + text);
+    });
+  } else {
+    toast("ข้อมูลติดต่อ: " + text);
+  }
+}
+
+function refereeProfileModalHtml() {
+  if (!inspectingProfile) return "";
+  var p = inspectingProfile;
+  var avHtml = (typeof avatarSvgByKey === "function")
+    ? '<div class="profile-avatar-preview">' + avatarSvgByKey(p.avatar_icon) + '</div>'
+    : "";
+  var contactDisplay = p.contact_info
+    ? '<strong>' + esc(p.contact_info) + '</strong> <button type="button" class="btn gold" style="padding:3px 10px;font-size:0.8rem;margin-left:6px" onclick="copyContactText(\'' + esc(p.contact_info).replace(/'/g, "\\'") + '\')">คัดลอก</button>'
+    : '<span class="meta">ยังไม่ได้ระบุช่องทางติดต่อในหน้าโปรไฟล์</span>';
+
+  return (
+    '<div style="position:fixed;inset:0;background:rgba(0,0,0,0.58);z-index:9000;display:flex;align-items:center;justify-content:center;padding:16px" onclick="if(event.target===this)closeRefereeProfile()">' +
+      '<div class="card" style="max-width:440px;width:100%;margin:0;box-shadow:0 16px 40px rgba(0,0,0,0.35);border-top:4px solid var(--gold)">' +
+        '<div class="row" style="align-items:center;margin-bottom:12px">' +
+          '<div style="display:flex;gap:12px;align-items:center">' +
+            avHtml +
+            '<div>' +
+              '<h3 style="margin:0">' + esc(p.full_name) + '</h3>' +
+              '<div class="meta">' + esc(roleName(p.role)) + (p.sportName ? ' • ' + esc(p.sportName) + ' (ตำแหน่ง ' + esc(p.positionNo) + ')' : '') + '</div>' +
+            '</div>' +
+          '</div>' +
+          '<button type="button" class="btn alt" style="padding:4px 10px" onclick="closeRefereeProfile()">ปิด</button>' +
+        '</div>' +
+        '<div style="display:grid;gap:8px;padding:12px;border-radius:10px;background:var(--bg);border:1px solid var(--line);font-size:0.92rem">' +
+          '<div><span class="meta">รหัสนิสิต:</span> <strong>' + esc(p.student_id || "ไม่ได้ระบุ") + '</strong></div>' +
+          '<div><span class="meta">เบอร์โทร / LINE ID:</span> ' + contactDisplay + '</div>' +
+          '<div><span class="meta">กีฬาที่ถนัดตัดสิน:</span> <strong>' + esc(p.fav_sport || "ไม่ได้ระบุ") + '</strong></div>' +
+        '</div>' +
+      '</div>' +
+    '</div>'
+  );
+}
 
 function startEditEvent(id) {
   editingEventId = (editingEventId === id) ? null : id;
@@ -38,7 +110,8 @@ function cancelEventJob(id) {
 }
 
 function org() {
-  var h = '<div class="card"><h3>สร้างงานใหม่</h3><form class="grid" id="f"><label>กีฬา<input name="sport" required placeholder="เช่น ฟุตซอล"></label><label>สนาม<input name="venue" required></label><label>วันที่<input name="date" type="date" required></label><label>เริ่ม (ชม.)<input name="s" type="number" min="0" max="23" value="16" required></label><label>จบ (ชม.)<input name="e" type="number" min="1" max="24" value="18" required></label><label>จำนวนตำแหน่ง<input name="n" type="number" min="1" max="8" value="2" required></label><label>ค่าตอบแทน<input name="pay" type="number" min="0" value="100" required></label><label>&nbsp;<button class="btn" type="submit">เปิดรับสมัคร</button></label></form></div>';
+  var h = refereeProfileModalHtml() +
+    '<div class="card"><h3>สร้างงานใหม่</h3><form class="grid" id="f"><label>กีฬา<input name="sport" required placeholder="เช่น ฟุตซอล"></label><label>สนาม<input name="venue" required></label><label>วันที่<input name="date" type="date" required></label><label>เริ่ม (ชม.)<input name="s" type="number" min="0" max="23" value="16" required></label><label>จบ (ชม.)<input name="e" type="number" min="1" max="24" value="18" required></label><label>จำนวนตำแหน่ง<input name="n" type="number" min="1" max="8" value="2" required></label><label>ค่าตอบแทน<input name="pay" type="number" min="0" value="100" required></label><label>&nbsp;<button class="btn" type="submit">เปิดรับสมัคร</button></label></form></div>';
 
   D.events.slice().reverse().forEach(function (ev) {
     var slots = boardOf(ev.id);
@@ -57,7 +130,14 @@ function org() {
       h += '<div class="note" style="margin-top:10px;background:var(--red-soft);color:var(--red)">เหตุผลที่ยกเลิก: ' + esc(ev.cancel_reason) + '</div>';
     }
 
-    h += '<div class="meta" style="margin-top:8px">ผู้ที่จองไว้ (' + bookedPeople.length + ' คน): ' + (bookedPeople.length ? bookedPeople.map(function (b) { return "ตำแหน่ง " + b.position + " (" + esc(b.display_name) + ")"; }).join(", ") : "ยังไม่มีผู้จอง") + '</div>';
+    var bookedLinks = bookedPeople.map(function (b) {
+      var u = findUserProfile(b.user_id);
+      var contactHint = (u && (u.contact_info || u.phone)) ? " • " + esc(u.contact_info || u.phone) : "";
+      return '<button type="button" class="tag" style="border:0;cursor:pointer;margin:2px 4px 2px 0" onclick="openRefereeProfile(\'' + esc(b.user_id) + '\',\'' + esc(b.display_name).replace(/'/g, "\\'") + '\',\'' + esc(ev.sport).replace(/'/g, "\\'") + '\',' + b.position + ')">' +
+        'ตำแหน่ง ' + b.position + ': ' + esc(b.display_name) + contactHint + ' (ดูโปรไฟล์)</button>';
+    }).join(" ");
+
+    h += '<div class="meta" style="margin-top:8px">ผู้ที่จองไว้ (' + bookedPeople.length + ' คน): ' + (bookedPeople.length ? bookedLinks : "ยังไม่มีผู้จอง") + '</div>';
 
     if (!isCancelled) {
       h += '<div class="row" style="margin-top:8px;gap:8px"><input id="cancel-reason-' + ev.id + '" placeholder="เหตุผลยกเลิก / ข้อความแจ้งผู้จอง (ถ้ามี)" style="flex:1 1 240px"></div>';
@@ -79,8 +159,16 @@ function org() {
 
     h += '<div class="slots">';
     slots.forEach(function (b) {
-      h += b.user_id ? '<div class="slot ' + (b.checked_in ? "done" : "taken") + '"><span class="no">' + b.position + '</span><span class="who">' + esc(b.display_name) + '</span>' + (!isCancelled ? '<button class="btn' + (b.checked_in ? " alt" : "") + '" onclick="checkin(' + b.id + "," + !b.checked_in + ')">' + (b.checked_in ? "ยกเลิกเช็กชื่อ" : "เช็กชื่อว่ามาจริง") + "</button>" : '<span class="meta">ยกเลิกงาน</span>') + "</div>"
-        : '<div class="slot"><span class="no">' + b.position + '</span><span class="meta">' + (isCancelled ? "ปิดรับ" : "ยังไม่มีคนจอง") + '</span></div>';
+      if (b.user_id) {
+        h += '<div class="slot ' + (b.checked_in ? "done" : "taken") + '">' +
+          '<span class="no">' + b.position + '</span>' +
+          '<span class="who">' + esc(b.display_name) + '</span>' +
+          '<button type="button" class="btn gold" style="padding:4px 8px;font-size:0.8rem" onclick="openRefereeProfile(\'' + esc(b.user_id) + '\',\'' + esc(b.display_name).replace(/'/g, "\\'") + '\',\'' + esc(ev.sport).replace(/'/g, "\\'") + '\',' + b.position + ')">ดูโปรไฟล์ / ติดต่อ</button>' +
+          (!isCancelled ? '<button class="btn' + (b.checked_in ? " alt" : "") + '" onclick="checkin(' + b.id + "," + !b.checked_in + ')">' + (b.checked_in ? "ยกเลิกเช็กชื่อ" : "เช็กชื่อว่ามาจริง") + "</button>" : '<span class="meta">ยกเลิกงาน</span>') +
+          "</div>";
+      } else {
+        h += '<div class="slot"><span class="no">' + b.position + '</span><span class="meta">' + (isCancelled ? "ปิดรับ" : "ยังไม่มีคนจอง") + '</span></div>';
+      }
     });
     h += "</div></div>";
   });
