@@ -207,6 +207,7 @@ function onCancelBtnClick(btn) {
 function jobs() {
   var q = jobSearchQuery.trim().toLowerCase();
   var list = D.events.filter(function (e) {
+    if (e.status === "cancelled") return false;
     if (!selectedCalDate && e.event_date < today()) return false;
     if (selectedCalDate && e.event_date !== selectedCalDate) return false;
 
