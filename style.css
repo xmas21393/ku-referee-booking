@@ -456,3 +456,70 @@ main,
   height: 18px;
   flex: 0 0 auto;
 }
+/* หน้าโปรไฟล์และตัวเลือกอวาตาร์กีฬา */
+.me-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.16);
+  color: var(--gold);
+}
+
+.me-avatar svg {
+  width: 15px;
+  height: 15px;
+}
+
+.profile-avatar-preview {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  background: var(--green-soft);
+  border: 2px solid var(--green);
+  color: var(--green);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+}
+
+.profile-avatar-preview svg {
+  width: 28px;
+  height: 28px;
+}
+
+.avatar-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.avatar-opt {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 8px;
+  border-radius: 12px;
+  border: 1.5px solid var(--line);
+  background: var(--bg);
+  color: var(--ink);
+  cursor: pointer;
+  font-size: 0.82rem;
+}
+
+.avatar-opt svg {
+  width: 24px;
+  height: 24px;
+  color: var(--green);
+}
+
+.avatar-opt.on {
+  border-color: var(--gold);
+  background: var(--gold-soft);
+  font-weight: 700;
+}
