@@ -12,6 +12,16 @@ function applyThemeStyle(themeName) {
   }
 }
 
+function onStyleBtnClick(btn) {
+  applyThemeStyle(btn.dataset.theme);
+  renderStyleSwitcher();
+}
+
+function onNavBtnClick(btn) {
+  tab = btn.dataset.tab;
+  render();
+}
+
 function renderStyleSwitcher() {
   var box = $("style-switcher");
   if (!box) return;
@@ -22,7 +32,7 @@ function renderStyleSwitcher() {
   ];
   box.innerHTML = styles.map(function (st) {
     var active = (currentThemeStyle === st[0]);
-    return '<button type="button" class="btn' + (active ? ' gold' : '') + '" style="padding:3px 9px;font-size:0.76rem;' + (active ? '' : 'background:rgba(255,255,255,0.16);color:#fff') + '" onclick="applyThemeStyle('' + st[0] + '');renderStyleSwitcher()">' + st[1] + '</button>';
+    return '<button type="button" class="btn' + (active ? ' gold' : '') + '" style="padding:3px 9px;font-size:0.76rem;' + (active ? '' : 'background:rgba(255,255,255,0.16);color:#fff') + '" data-theme="' + st[0] + '" onclick="onStyleBtnClick(this)">' + st[1] + '</button>';
   }).join("");
 }
 
@@ -108,7 +118,7 @@ function render() {
 
   $("nav").innerHTML = tabs.map(function (t) {
     var active = t[0] === tab ? " on" : "";
-    return '<button class="' + active + '" onclick="tab='' + t[0] + '';render()">' + t[1] + "</button>";
+    return '<button type="button" class="' + active + '" data-tab="' + t[0] + '" onclick="onNavBtnClick(this)">' + t[1] + "</button>";
   }).join("");
 
   var viewMap = { jobs: jobs, mine: mine, org: org, admin: admin };

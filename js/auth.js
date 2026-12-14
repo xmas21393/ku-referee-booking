@@ -47,7 +47,7 @@ function authView() {
     '<label>รหัสผ่าน (อย่างน้อย 6 ตัว)<input name="password" type="password" minlength="6" required autocomplete="' + (up ? "new-password" : "current-password") + '"></label>' +
     (up ? '<label>ชื่อ-นามสกุล<input name="full_name" required></label><label>รหัสนิสิต (10 หลัก)<input name="student_id" required pattern="[0-9]{10}" inputmode="numeric"></label><label>เบอร์โทร<input name="phone" inputmode="tel"></label>' : '') +
     '<button class="btn" type="submit">' + (up ? "สมัคร" : "เข้าสู่ระบบ") + '</button></form>' +
-    '<p class="meta">' + (up ? 'มีบัญชีแล้ว? <a href="#" id="sw">เข้าสู่ระบบ</a>' : 'ยังไม่มีบัญชี? <a href="#" id="sw">สมัครใช้งาน</a> • <a href="#" id="forgot">ลืมรหัสผ่าน?</a>') + '</p></div>';
+    '<p class="meta">' + (up ? 'มีบัญชีแล้ว? <a href="#" id="sw">เข้าสู่ระบบ</a>' : 'ยังไม่มีบัญชี? <a href="#" id="sw">สมัครใช้งาน</a> &bull; <a href="#" id="forgot">ลืมรหัสผ่าน?</a>') + '</p></div>';
 }
 
 function bindAuth() {

@@ -1,4 +1,18 @@
 /* หน้าแอดมิน: จัดการผู้ใช้และสิทธิ์ ส่งรีเซ็ตรหัสผ่าน ดูข้อมูลติดต่อ ส่งออก Excel/CSV และประวัติ */
+function onAdminRoleSelect(sel) {
+  setAdminUserRole(sel.dataset.uid, sel.value);
+}
+
+function onAdminProfileBtn(btn) {
+  if (typeof openRefereeProfile === "function") {
+    openRefereeProfile(btn.dataset.uid, btn.dataset.name);
+  }
+}
+
+function onAdminResetBtn(btn) {
+  sendMemberPasswordReset(btn.dataset.email, btn.dataset.name);
+}
+
 function setAdminUserRole(userId, role) {
   if (me && String(me.id) === String(userId) && role !== "admin") {
     toast("ไม่สามารถลดสิทธิ์แอดมินของบัญชีตัวเองได้");
@@ -105,22 +119,20 @@ function admin() {
     var curRole = u.role || "student";
     var isSelf = me && String(me.id) === String(u.id);
     var contactText = u.contact_info || u.phone || "-";
-    var safeEmail = String(u.email || "").replace(/'/g, "\\'");
-    var safeName = String(u.full_name || "").replace(/'/g, "\\'");
 
     uRows +=
       "<tr>" +
       "<td><div><strong>" + esc(u.full_name || "-") + "</strong>" + (isSelf ? ' <span class="tag pay">บัญชีคุณ</span>' : "") + "</div>" +
         '<div class="meta">อีเมล: ' + esc(u.email || "-") + "</div>" +
-        '<div class="meta">ติดต่อ: ' + esc(contactText) + (u.fav_sport ? ' • ถนัด: ' + esc(u.fav_sport) : '') + "</div></td>" +
+        '<div class="meta">ติดต่อ: ' + esc(contactText) + (u.fav_sport ? ' &bull; ถนัด: ' + esc(u.fav_sport) : '') + "</div></td>" +
       "<td>" + esc(u.student_id || "-") + "</td>" +
       '<td><span class="tag' + (curRole === "admin" ? " pay" : "") + '">' + esc(roleName(curRole)) + "</span></td>" +
       '<td style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">' +
         (typeof openRefereeProfile === "function"
-          ? '<button type="button" class="btn gold" style="padding:4px 10px;font-size:0.82rem" onclick="openRefereeProfile(\'' + esc(u.id) + '\',\'' + safeName + '\')">ดูโปรไฟล์</button>'
+          ? '<button type="button" class="btn gold" style="padding:4px 10px;font-size:0.82rem" data-uid="' + esc(u.id) + '" data-name="' + esc(u.full_name || "") + '" onclick="onAdminProfileBtn(this)">ดูโปรไฟล์</button>'
           : '') +
-        '<button type="button" class="btn alt" style="padding:4px 10px;font-size:0.82rem" onclick="sendMemberPasswordReset(\'' + safeEmail + '\',\'' + safeName + '\')">ส่งรีเซ็ตรหัส</button>' +
-        '<select aria-label="สิทธิ์ของ ' + esc(u.full_name || "") + '" onchange="setAdminUserRole(\'' + esc(u.id) + '\', this.value)">' +
+        '<button type="button" class="btn alt" style="padding:4px 10px;font-size:0.82rem" data-email="' + esc(u.email || "") + '" data-name="' + esc(u.full_name || "") + '" onclick="onAdminResetBtn(this)">ส่งรีเซ็ตรหัส</button>' +
+        '<select aria-label="สิทธิ์ของ ' + esc(u.full_name || "") + '" data-uid="' + esc(u.id) + '" onchange="onAdminRoleSelect(this)">' +
         '<option value="student"' + (curRole === "student" ? " selected" : "") + ">นิสิต (student)</option>" +
         '<option value="organizer"' + (curRole === "organizer" ? " selected" : "") + ">ผู้จัดโครงการ (organizer)</option>" +
         '<option value="admin"' + (curRole === "admin" ? " selected" : "") + ">แอดมิน (admin)</option>" +

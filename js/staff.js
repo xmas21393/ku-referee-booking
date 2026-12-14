@@ -6,6 +6,22 @@ function findUserProfile(userId) {
   return (D.users || []).find(function (u) { return String(u.id) === String(userId); }) || null;
 }
 
+function onOpenProfileBtn(btn) {
+  openRefereeProfile(btn.dataset.uid, btn.dataset.name, btn.dataset.sport, btn.dataset.pos);
+}
+
+function onCheckinBtn(btn) {
+  checkin(+btn.dataset.slotId, btn.dataset.val === "1", btn.dataset.name);
+}
+
+function onPaidBtn(btn) {
+  togglePaid(+btn.dataset.slotId, btn.dataset.val === "1", btn.dataset.name);
+}
+
+function onCopyContactBtn(btn) {
+  copyContactText(btn.dataset.contact);
+}
+
 function openRefereeProfile(userId, fallbackName, sportName, positionNo) {
   var u = findUserProfile(userId) || {};
   inspectingProfile = {
@@ -47,7 +63,7 @@ function refereeProfileModalHtml() {
     ? '<div class="profile-avatar-preview">' + avatarSvgByKey(p.avatar_icon) + '</div>'
     : "";
   var contactDisplay = p.contact_info
-    ? '<strong>' + esc(p.contact_info) + '</strong> <button type="button" class="btn gold" style="padding:3px 10px;font-size:0.8rem;margin-left:6px" onclick="copyContactText(\'' + esc(p.contact_info).replace(/'/g, "\\'") + '\')">คัดลอก</button>'
+    ? '<strong>' + esc(p.contact_info) + '</strong> <button type="button" class="btn gold" style="padding:3px 10px;font-size:0.8rem;margin-left:6px" data-contact="' + esc(p.contact_info) + '" onclick="onCopyContactBtn(this)">คัดลอก</button>'
     : '<span class="meta">ยังไม่ได้ระบุช่องทางติดต่อในหน้าโปรไฟล์</span>';
 
   return (
@@ -58,7 +74,7 @@ function refereeProfileModalHtml() {
             avHtml +
             '<div>' +
               '<h3 style="margin:0">' + esc(p.full_name) + '</h3>' +
-              '<div class="meta">' + esc(roleName(p.role)) + (p.sportName ? ' • ' + esc(p.sportName) + ' (ตำแหน่ง ' + esc(p.positionNo) + ')' : '') + '</div>' +
+              '<div class="meta">' + esc(roleName(p.role)) + (p.sportName ? ' &bull; ' + esc(p.sportName) + ' (ตำแหน่ง ' + esc(p.positionNo) + ')' : '') + '</div>' +
             '</div>' +
           '</div>' +
           '<button type="button" class="btn alt" style="padding:4px 10px" onclick="closeRefereeProfile()">ปิด</button>' +
@@ -139,8 +155,8 @@ function org() {
 
     var bookedLinks = bookedPeople.map(function (b) {
       var u = findUserProfile(b.user_id);
-      var contactHint = (u && (u.contact_info || u.phone)) ? " • " + esc(u.contact_info || u.phone) : "";
-      return '<button type="button" class="tag" style="border:0;cursor:pointer;margin:2px 4px 2px 0" onclick="openRefereeProfile(\'' + esc(b.user_id) + '\',\'' + esc(b.display_name).replace(/'/g, "\\'") + '\',\'' + esc(ev.sport).replace(/'/g, "\\'") + '\',' + b.position + ')">' +
+      var contactHint = (u && (u.contact_info || u.phone)) ? " &bull; " + esc(u.contact_info || u.phone) : "";
+      return '<button type="button" class="tag" style="border:0;cursor:pointer;margin:2px 4px 2px 0" data-uid="' + esc(b.user_id) + '" data-name="' + esc(b.display_name) + '" data-sport="' + esc(ev.sport) + '" data-pos="' + b.position + '" onclick="onOpenProfileBtn(this)">' +
         'ตำแหน่ง ' + b.position + ': ' + esc(b.display_name) + contactHint + ' (ดูโปรไฟล์)</button>';
     }).join(" ");
 
@@ -171,14 +187,18 @@ function org() {
           ? '<span class="tag" style="margin-top:2px">จ่ายค่าตอบแทนแล้ว (' + ev.pay_baht + ' บ.)</span>'
           : '<span class="tag pay" style="margin-top:2px">ยังไม่จ่าย (' + ev.pay_baht + ' บ.)</span>';
         var payBtn = !isCancelled
-          ? '<button type="button" class="btn' + (b.paid ? " alt" : " gold") + '" style="padding:4px 8px;font-size:0.8rem" onclick="togglePaid(' + b.id + ',' + !b.paid + ','' + esc(b.display_name).replace(/'/g, "\\'") + '')">' + (b.paid ? "ยกเลิกสถานะจ่ายเงิน" : "บันทึกจ่ายเงินแล้ว") + '</button>'
+          ? '<button type="button" class="btn' + (b.paid ? " alt" : " gold") + '" style="padding:4px 8px;font-size:0.8rem" data-slot-id="' + b.id + '" data-val="' + (b.paid ? "0" : "1") + '" data-name="' + esc(b.display_name) + '" onclick="onPaidBtn(this)">' + (b.paid ? "ยกเลิกสถานะจ่ายเงิน" : "บันทึกจ่ายเงินแล้ว") + '</button>'
           : "";
+        var checkinBtn = !isCancelled
+          ? '<button type="button" class="btn' + (b.checked_in ? " alt" : "") + '" data-slot-id="' + b.id + '" data-val="' + (b.checked_in ? "0" : "1") + '" data-name="' + esc(b.display_name) + '" onclick="onCheckinBtn(this)">' + (b.checked_in ? "ยกเลิกเช็กชื่อ" : "เช็กชื่อว่ามาจริง") + '</button>'
+          : '<span class="meta">ยกเลิกงาน</span>';
+
         h += '<div class="slot ' + (b.checked_in ? "done" : "taken") + '">' +
           '<span class="no">' + b.position + '</span>' +
           '<span class="who">' + esc(b.display_name) + '</span>' +
           payBadge +
-          '<button type="button" class="btn gold" style="padding:4px 8px;font-size:0.8rem" onclick="openRefereeProfile(\'' + esc(b.user_id) + '\',\'' + esc(b.display_name).replace(/'/g, "\\'") + '\',\'' + esc(ev.sport).replace(/'/g, "\\'") + '\',' + b.position + ')">ดูโปรไฟล์ / ติดต่อ</button>' +
-          (!isCancelled ? '<button class="btn' + (b.checked_in ? " alt" : "") + '" onclick="checkin(' + b.id + "," + !b.checked_in + ','' + esc(b.display_name).replace(/'/g, "\\'") + '')">' + (b.checked_in ? "ยกเลิกเช็กชื่อ" : "เช็กชื่อว่ามาจริง") + "</button>" : '<span class="meta">ยกเลิกงาน</span>') +
+          '<button type="button" class="btn gold" style="padding:4px 8px;font-size:0.8rem" data-uid="' + esc(b.user_id) + '" data-name="' + esc(b.display_name) + '" data-sport="' + esc(ev.sport) + '" data-pos="' + b.position + '" onclick="onOpenProfileBtn(this)">ดูโปรไฟล์ / ติดต่อ</button>' +
+          checkinBtn +
           payBtn +
           "</div>";
       } else {

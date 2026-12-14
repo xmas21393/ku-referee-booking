@@ -1,7 +1,7 @@
 /* หน้าของนิสิต: ช่องค้นหา ปฏิทินตารางงาน จอง ยกเลิก ชั่วโมงของฉัน และพิมพ์สรุปชั่วโมง */
 var urgentDaysWindow = 3;
 var jobSearchQuery = "";
-var jobFilterMode = "all"; // all | free | mine
+var jobFilterMode = "all";
 var showCalendarBox = false;
 var calYear = new Date().getFullYear();
 var calMonth = new Date().getMonth();
@@ -101,7 +101,7 @@ function calendarScheduleHtml() {
       return '<span class="cal-dot' + (isMine ? ' mine' : '') + '" title="' + esc(ev.sport) + '"></span>';
     }).join("");
 
-    cells += '<button type="button" class="cal-cell' + (isToday ? ' today' : '') + (isSelected ? ' selected' : '') + '" onclick="selectCalendarDate('' + iso + '')">' +
+    cells += '<button type="button" class="cal-cell' + (isToday ? ' today' : '') + (isSelected ? ' selected' : '') + '" data-date="' + iso + '" onclick="selectCalendarDate(this.dataset.date)">' +
       '<span style="font-weight:700;font-size:0.85rem">' + day + '</span>' +
       '<div class="cal-dots">' + dots + '</div>' +
     '</button>';
@@ -109,7 +109,7 @@ function calendarScheduleHtml() {
 
   return '<div class="card">' +
     '<div class="row" style="align-items:center">' +
-      '<div><h3>ปฏิทินตารางงานผู้ตัดสิน</h3><div class="meta">จุดสีเขียว = มีงานแข่ง • จุดสีส้ม = งานที่คุณจองไว้ (คลิกที่วันที่เพื่อกรอง)</div></div>' +
+      '<div><h3>ปฏิทินตารางงานผู้ตัดสิน</h3><div class="meta">จุดสีเขียว = มีงานแข่ง &bull; จุดสีส้ม = งานที่คุณจองไว้ (คลิกที่วันที่เพื่อกรอง)</div></div>' +
       '<div style="display:flex;gap:6px;align-items:center">' +
         '<button type="button" class="btn gold" style="padding:4px 10px" onclick="shiftCalendarMonth(-1)">&lt;</button>' +
         '<strong>' + monthNames[calMonth] + ' ' + (calYear + 543) + '</strong>' +
@@ -122,13 +122,21 @@ function calendarScheduleHtml() {
 }
 
 function searchAndFilterBarHtml() {
+  var modes = [
+    ["all", "ทั้งหมด"],
+    ["free", "เฉพาะที่ว่าง"],
+    ["mine", "ที่ฉันจอง"]
+  ];
+  var modeBtns = modes.map(function (m) {
+    var on = (jobFilterMode === m[0]);
+    return '<button type="button" class="btn' + (on ? "" : " alt") + '" style="' + (on ? "" : "border-color:var(--green);color:var(--green)") + '" data-mode="' + m[0] + '" onclick="setJobFilter(this.dataset.mode)">' + m[1] + '</button>';
+  }).join("");
+
   return '<div class="card" style="padding:12px 16px">' +
     '<div class="row" style="align-items:center;gap:8px">' +
       '<input id="job-search-input" type="search" value="' + esc(jobSearchQuery) + '" oninput="setJobSearch(this.value)" placeholder="ค้นหาชื่อกีฬา, สนาม, หรือชื่อผู้ตัดสิน..." style="flex:1 1 220px">' +
       '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
-        '<button type="button" class="btn' + (jobFilterMode === "all" ? "" : " alt") + '" style="' + (jobFilterMode === "all" ? "" : "border-color:var(--green);color:var(--green)") + '" onclick="setJobFilter('all')">ทั้งหมด</button>' +
-        '<button type="button" class="btn' + (jobFilterMode === "free" ? "" : " alt") + '" style="' + (jobFilterMode === "free" ? "" : "border-color:var(--green);color:var(--green)") + '" onclick="setJobFilter('free')">เฉพาะที่ว่าง</button>' +
-        '<button type="button" class="btn' + (jobFilterMode === "mine" ? "" : " alt") + '" style="' + (jobFilterMode === "mine" ? "" : "border-color:var(--green);color:var(--green)") + '" onclick="setJobFilter('mine')">ที่ฉันจอง</button>' +
+        modeBtns +
         '<button type="button" class="btn gold" onclick="toggleCalendarBox()">' + (showCalendarBox ? "ซ่อนปฏิทิน" : "ปฏิทินตารางงาน") + '</button>' +
       '</div>' +
     '</div>' +
@@ -179,6 +187,14 @@ function noticesBox() {
     }).join("") + '</div>';
 }
 
+function onBookBtnClick(btn) {
+  book(+btn.dataset.slotId, btn.dataset.sport, btn.dataset.pos);
+}
+
+function onCancelBtnClick(btn) {
+  cancelSlot(+btn.dataset.slotId, btn.dataset.sport, btn.dataset.pos);
+}
+
 function jobs() {
   var q = jobSearchQuery.trim().toLowerCase();
   var list = D.events.filter(function (e) {
@@ -214,10 +230,18 @@ function jobs() {
     }
     h += '<div class="slots">';
     boardOf(ev.id).forEach(function (b) {
-      if (isCancelled) h += '<div class="slot"><span class="no">' + b.position + '</span><span class="meta">ยกเลิกแล้ว</span></div>';
-      else if (!b.user_id) h += '<div class="slot free"><span class="no">' + b.position + '</span><span class="meta">ว่าง</span><button class="btn" onclick="book(' + b.id + ','' + esc(ev.sport).replace(/'/g, "\\'") + '',' + b.position + ')">จองตำแหน่งนี้</button></div>';
-      else if (b.user_id === me.id) h += '<div class="slot mine"><span class="no">' + b.position + '</span><span class="who">คุณ</span>' + (b.checked_in ? '<span class="meta">เข้าร่วมแล้ว</span>' : '<button class="btn alt" onclick="cancelSlot(' + b.id + ','' + esc(ev.sport).replace(/'/g, "\\'") + '',' + b.position + ')">ยกเลิก</button>') + '</div>';
-      else h += '<div class="slot taken"><span class="no">' + b.position + '</span><span class="who">' + esc(b.display_name) + '</span><span class="meta">จองแล้ว</span></div>';
+      if (isCancelled) {
+        h += '<div class="slot"><span class="no">' + b.position + '</span><span class="meta">ยกเลิกแล้ว</span></div>';
+      } else if (!b.user_id) {
+        h += '<div class="slot free"><span class="no">' + b.position + '</span><span class="meta">ว่าง</span>' +
+          '<button type="button" class="btn" data-slot-id="' + b.id + '" data-sport="' + esc(ev.sport) + '" data-pos="' + b.position + '" onclick="onBookBtnClick(this)">จองตำแหน่งนี้</button></div>';
+      } else if (b.user_id === me.id) {
+        h += '<div class="slot mine"><span class="no">' + b.position + '</span><span class="who">คุณ</span>' +
+          (b.checked_in ? '<span class="meta">เข้าร่วมแล้ว</span>' : '<button type="button" class="btn alt" data-slot-id="' + b.id + '" data-sport="' + esc(ev.sport) + '" data-pos="' + b.position + '" onclick="onCancelBtnClick(this)">ยกเลิก</button>') +
+          '</div>';
+      } else {
+        h += '<div class="slot taken"><span class="no">' + b.position + '</span><span class="who">' + esc(b.display_name) + '</span><span class="meta">จองแล้ว</span></div>';
+      }
     });
     h += "</div></div>";
   });
