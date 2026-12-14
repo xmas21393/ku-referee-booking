@@ -1,3 +1,4 @@
+@charset "UTF-8";
 :root {
   --bg: #f5f7f2;
   --surface: #ffffff;
@@ -13,22 +14,6 @@
   box-sizing: border-box;
   padding-top: env(safe-area-inset-top, 0px);
   padding-bottom: env(safe-area-inset-bottom, 0px);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg: #101a14;
-    --surface: #192620;
-    --ink: #e8f1ea;
-    --muted: #9bb0a3;
-    --line: #2b3c33;
-    --green: #5fd1a0;
-    --green-soft: #1d3a2c;
-    --gold: #f2b705;
-    --red: #ff8a80;
-    --red-soft: #3d1f1d;
-    --gold-soft: #3b3210;
-  }
 }
 
 :root[data-theme="dark"] {
@@ -58,6 +43,9 @@ body {
   background: var(--bg);
   color: var(--ink);
   font: 16px/1.6 "Noto Sans Thai", "Sarabun", Tahoma, sans-serif;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
 }
 
 header {
@@ -66,16 +54,15 @@ header {
   padding: 18px 16px 0;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) header {
-    background: #0d2b1e;
-    color: var(--ink);
-  }
+:root[data-theme="dark"] header {
+  background: #0d2b1e;
+  color: var(--ink);
 }
 
 .wrap {
-  max-width: 900px;
+  max-width: 920px;
   margin: 0 auto;
+  width: 100%;
 }
 
 h1 {
@@ -84,7 +71,7 @@ h1 {
 }
 
 .sub {
-  opacity: 0.85;
+  opacity: 0.88;
   font-size: 0.88rem;
   margin: 2px 0 12px;
 }
@@ -124,7 +111,7 @@ nav button {
   padding: 10px 14px;
   border-radius: 10px 10px 0 0;
   cursor: pointer;
-  opacity: 0.8;
+  opacity: 0.82;
   white-space: nowrap;
 }
 
@@ -136,7 +123,8 @@ nav button.on {
 }
 
 main {
-  padding: 18px 16px 60px;
+  padding: 18px 16px 40px;
+  flex: 1;
 }
 
 button:focus-visible, select:focus-visible, input:focus-visible {
@@ -187,7 +175,7 @@ button:focus-visible, select:focus-visible, input:focus-visible {
 
 .slots {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
   gap: 10px;
   margin-top: 14px;
 }
@@ -201,7 +189,7 @@ button:focus-visible, select:focus-visible, input:focus-visible {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 4px;
+  gap: 5px;
 }
 
 .slot .no {
@@ -245,10 +233,8 @@ button:focus-visible, select:focus-visible, input:focus-visible {
   color: #fff;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .btn {
-    color: #0d2b1e;
-  }
+:root[data-theme="dark"] .btn {
+  color: #0d2b1e;
 }
 
 .btn.alt {
@@ -322,12 +308,14 @@ label {
   left: 50%;
   transform: translateX(-50%);
   bottom: calc(20px + env(safe-area-inset-bottom, 0px));
-  background: var(--ink);
-  color: var(--bg);
+  background: #111827;
+  color: #f9fafb;
   padding: 10px 18px;
   border-radius: 10px;
   font-size: 0.9rem;
   max-width: 90%;
+  z-index: 9500;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
 }
 
 .note {
@@ -359,42 +347,34 @@ label {
   color: var(--green);
 }
 
-/* ธีมคริสต์มาสโทนสดใส อ่านง่าย ไม่กระทบกริดและการ์ดเดิม */
-body.theme-christmas {
-  background: linear-gradient(180deg, #f2f8ff 0%, #fff6f6 100%);
-  color: var(--ink);
+/* ธีมพื้นฐานสาขาพลศึกษา: พื้นหลังเขียวละมุน + ลายเส้นผู้ตัดสิน/นกหวีด */
+:root[data-theme="ku"] body,
+:root[data-theme="ku"] main {
+  background: #143627 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%3Cg fill='none' stroke='%2386efac' stroke-opacity='0.14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='62' cy='52' r='13'/%3E%3Cpath d='M42 82c0-11 9-16 20-16s20 5 20 16v14H42z'/%3E%3Cpath d='M33 70h58'/%3E%3Ccircle cx='152' cy='154' r='16'/%3E%3Cpath d='M136 154H98l-8 10h36l5 7h17'/%3E%3C/g%3E%3C/svg%3E") repeat;
+  background-size: 220px 220px;
 }
 
-body.theme-christmas header {
+:root[data-theme="ku"] .slot.free {
+  background: #1c4734 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%23facc15' stroke-opacity='0.18' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='60' cy='28' r='11'/%3E%3Cpath d='M42 54c0-9 8-14 18-14s18 5 18 14v12H42z'/%3E%3Cpath d='M34 44h52'/%3E%3Ccircle cx='78' cy='86' r='13'/%3E%3Cpath d='M65 86H34l-6 8h28l4 6h14'/%3E%3C/g%3E%3C/svg%3E") right -8px bottom -8px / 68px 68px no-repeat;
+  border-color: #5fd1a0;
+}
+
+/* ธีมคริสต์มาส */
+:root[data-theme="christmas"] body,
+:root[data-theme="christmas"] main {
+  background: linear-gradient(180deg, #1b4332 0%, #4a151b 100%);
+}
+
+:root[data-theme="christmas"] header {
   background: linear-gradient(90deg, #14532d 0%, #991b1b 100%);
   color: #ffffff;
   border-bottom: 3px solid #facc15;
 }
 
-body.theme-christmas .xmas-banner {
-  background: rgba(255, 255, 255, 0.14);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.22);
-  color: #ffffff;
-  padding: 6px 12px;
-  font-size: 0.84rem;
-  font-weight: 500;
-  text-align: center;
-}
-
-body.theme-christmas .card {
+:root[data-theme="christmas"] .card {
   border-top: 3px solid #c92a2a;
-  box-shadow: 0 6px 20px rgba(20, 83, 45, 0.06);
 }
 
-body.theme-christmas .slot.free {
-  border-color: #16a34a;
-  background: #f8fffb;
-}
-
-body.theme-christmas .btn.gold {
-  background: #facc15;
-  color: #18241e;
-}
 /* กล่องเน้นงานที่ใกล้ถึงวันแข่ง */
 .urgent-box {
   border-color: var(--gold);
@@ -429,22 +409,6 @@ body.theme-christmas .btn.gold {
   vertical-align: middle;
 }
 
-/* พื้นหลังเว็บสีเขียวโทนละมุนไม่ขาวจ้า + ลายเส้นผู้ตัดสิน/นกหวีด */
-html,
-body,
-main,
-#view {
-  background: #143627 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%3Cg fill='none' stroke='%2386efac' stroke-opacity='0.14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='62' cy='52' r='13'/%3E%3Cpath d='M42 82c0-11 9-16 20-16s20 5 20 16v14H42z'/%3E%3Cpath d='M33 70h58'/%3E%3Ccircle cx='152' cy='154' r='16'/%3E%3Cpath d='M136 154H98l-8 10h36l5 7h17'/%3E%3C/g%3E%3C/svg%3E") repeat !important;
-  background-size: 220px 220px !important;
-}
-
-/* ช่องว่างสีเขียวล้วน + การ์ตูนผู้ตัดสิน/นกหวีด */
-.slot.free {
-  background: #1c4734 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%23facc15' stroke-opacity='0.18' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='60' cy='28' r='11'/%3E%3Cpath d='M42 54c0-9 8-14 18-14s18 5 18 14v12H42z'/%3E%3Cpath d='M34 44h52'/%3E%3Ccircle cx='78' cy='86' r='13'/%3E%3Cpath d='M65 86H34l-6 8h28l4 6h14'/%3E%3C/g%3E%3C/svg%3E") right -8px bottom -8px / 68px 68px no-repeat !important;
-  border-color: #5fd1a0 !important;
-}
-
-/* ไอคอนการ์ตูนผู้ตัดสินหน้าชื่อกีฬา */
 .ref-badge {
   display: inline-flex;
   align-items: center;
@@ -456,6 +420,7 @@ main,
   height: 18px;
   flex: 0 0 auto;
 }
+
 /* หน้าโปรไฟล์และตัวเลือกอวาตาร์กีฬา */
 .me-avatar {
   display: inline-flex;
@@ -522,4 +487,161 @@ main,
   border-color: var(--gold);
   background: var(--gold-soft);
   font-weight: 700;
+}
+
+/* ปฏิทินตารางงาน */
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  margin-top: 10px;
+}
+
+.cal-head {
+  text-align: center;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--muted);
+  padding: 4px 0;
+}
+
+.cal-cell {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  min-height: 56px;
+  padding: 5px;
+  background: var(--bg);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  text-align: left;
+  color: var(--ink);
+}
+
+.cal-cell.empty-day {
+  background: transparent;
+  border-color: transparent;
+  cursor: default;
+}
+
+.cal-cell.today {
+  border-color: var(--gold);
+  box-shadow: inset 0 0 0 1px var(--gold);
+}
+
+.cal-cell.selected {
+  background: var(--green-soft);
+  border-color: var(--green);
+}
+
+.cal-dots {
+  display: flex;
+  gap: 3px;
+  flex-wrap: wrap;
+}
+
+.cal-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #16a34a;
+}
+
+.cal-dot.mine {
+  background: #f59e0b;
+}
+
+/* ป๊อปอัปยืนยันแบบสะดุดตา */
+.confirm-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(10, 18, 14, 0.72);
+  backdrop-filter: blur(2px);
+  z-index: 9800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.confirm-box {
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: 16px;
+  max-width: 420px;
+  width: 100%;
+  padding: 20px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+  border: 1px solid var(--line);
+}
+
+.confirm-box.tone-ok { border-top: 6px solid #16a34a; }
+.confirm-box.tone-warn { border-top: 6px solid #f59e0b; }
+.confirm-box.tone-danger { border-top: 6px solid #dc2626; }
+
+.confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.btn-confirm-ok {
+  background: #16a34a !important;
+  color: #ffffff !important;
+  font-weight: 700;
+  padding: 8px 18px;
+  box-shadow: 0 4px 12px rgba(22, 163, 74, 0.35);
+}
+
+.btn-confirm-warn {
+  background: #f59e0b !important;
+  color: #111827 !important;
+  font-weight: 700;
+  padding: 8px 18px;
+  box-shadow: 0 4px 12px rgba(245, 158, 11, 0.35);
+}
+
+.btn-confirm-danger {
+  background: #dc2626 !important;
+  color: #ffffff !important;
+  font-weight: 700;
+  padding: 8px 18px;
+  box-shadow: 0 4px 12px rgba(220, 38, 38, 0.35);
+}
+
+.btn-confirm-cancel {
+  background: var(--bg);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  padding: 8px 14px;
+}
+
+/* สถานะเรียลไทม์และส่วนท้ายจัดทำโดย */
+.rt-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.74rem;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+}
+
+.rt-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #4ade80;
+}
+
+.site-footer {
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+  padding: 16px;
+  text-align: center;
+  font-size: 0.85rem;
+  color: var(--ink);
 }

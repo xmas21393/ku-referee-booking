@@ -2,20 +2,38 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
-<title>ระบบจองผู้ตัดสินกีฬา สาขาวิชาพลศึกษา มก.</title>
+<title>ระบบจองผู้ตัดสินกีฬา สาขาวิชาพลศึกษา มก. | KU Sport Referee</title>
+<meta name="description" content="ระบบลงทะเบียนจองปฏิบัติหน้าที่ผู้ตัดสินกีฬา และสะสมชั่วโมงฝึกงาน สาขาวิชาพลศึกษา คณะศึกษาศาสตร์ มหาวิทยาลัยเกษตรศาสตร์ (KU Sport Referee)">
+<meta name="keywords" content="ระบบจองผู้ตัดสินกีฬา, พลศึกษา มก, สาขาวิชาพลศึกษา มหาวิทยาลัยเกษตรศาสตร์, จองผู้ตัดสิน, สะสมชั่วโมงผู้ตัดสิน, KU Referee">
+<meta name="robots" content="index, follow">
+<meta property="og:title" content="ระบบจองผู้ตัดสินกีฬา สาขาวิชาพลศึกษา มก.">
+<meta property="og:description" content="เว็บแอปพลิเคชันสำหรับนิสิตสาขาวิชาพลศึกษา คณะศึกษาศาสตร์ มหาวิทยาลัยเกษตรศาสตร์ ลงทะเบียนจองปฏิบัติหน้าที่ผู้ตัดสินกีฬา">
+<meta property="og:type" content="website">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header><div class="wrap">
-<h1>ระบบจองผู้ตัดสินกีฬา</h1>
-<p class="sub">สาขาวิชาพลศึกษา คณะศึกษาศาสตร์ มหาวิทยาลัยเกษตรศาสตร์</p>
+<div class="row" style="align-items:center">
+  <div>
+    <h1>ระบบจองผู้ตัดสินกีฬา</h1>
+    <p class="sub">สาขาวิชาพลศึกษา คณะศึกษาศาสตร์ มหาวิทยาลัยเกษตรศาสตร์</p>
+  </div>
+  <div id="style-switcher" style="display:flex;gap:6px;align-items:center;margin-bottom:8px"></div>
+</div>
 <div class="me" id="me"></div>
 <nav id="nav"></nav>
 </div></header>
 <main><div class="wrap" id="view"></div></main>
+<footer class="site-footer">
+  <div class="wrap">
+    <div><strong>จัดทำโดย</strong> สาขาวิชาพลศึกษา คณะศึกษาศาสตร์ มหาวิทยาลัยเกษตรศาสตร์</div>
+    <div class="meta" style="margin-top:2px">ระบบลงทะเบียนจองปฏิบัติหน้าที่ผู้ตัดสินกีฬาและบันทึกชั่วโมงปฏิบัติงาน (KU Sport Referee)</div>
+  </div>
+</footer>
 <div class="toast" id="toast" hidden></div>
+<div id="confirm-root"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="js/config.js"></script>
 <script src="js/data.js"></script>
@@ -24,6 +42,7 @@
 <script src="js/staff.js"></script>
 <script src="js/admin.js"></script>
 <script src="js/profile.js"></script>
+<script src="js/snow.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>
