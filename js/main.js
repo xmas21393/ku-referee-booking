@@ -1,14 +1,18 @@
 /* ตัวแสดงผลหลัก (เมนูตามบทบาท) และจุดเริ่มต้นของโปรแกรม */
 function render() {
   if (!me) { $("me").innerHTML = ""; $("nav").innerHTML = ""; $("view").innerHTML = authView(); return bindAuth(); }
-  $("me").innerHTML = "<span>" + esc(me.full_name) + " (" + roleName(me.role) + ')</span> <button class="btn gold" id="out">ออกจากระบบ</button>';
+  var avSvg = (typeof avatarSvgByKey === "function")
+    ? '<span class="me-avatar">' + avatarSvgByKey(me.avatar_icon || "whistle") + '</span> '
+    : "";
+  $("me").innerHTML = '<span style="display:inline-flex;align-items:center;gap:6px">' + avSvg + esc(me.full_name) + " (" + roleName(me.role) + ')</span> <button class="btn gold" id="out">ออกจากระบบ</button>';
   $("out").onclick = async function () { await sb.auth.signOut(); me = null; tab = "jobs"; boot(); };
   var tabs = [["jobs", "งานที่เปิดรับ"], ["mine", "ชั่วโมงของฉัน"]];
   if (isStaff()) tabs.push(["org", "ผู้จัดโครงการ"]);
   if (me.role === "admin") tabs.push(["admin", "แอดมิน"]);
+  tabs.push(["profile", "โปรไฟล์"]);
   if (!tabs.some(function (t) { return t[0] === tab; })) tab = "jobs";
-  $("nav").innerHTML = tabs.map(function (t) { return '<button class="' + (t[0] === tab ? "on" : "") + '" onclick="tab=\'' + t[0] + "';render()\">" + t[1] + "</button>"; }).join("");
-  $("view").innerHTML = { jobs: jobs, mine: mine, org: org, admin: admin }[tab]();
+  $("nav").innerHTML = tabs.map(function (t) { return '<button class="' + (t[0] === tab ? "on" : "") + '" onclick="tab='' + t[0] + "';render()">" + t[1] + "</button>"; }).join("");
+  $("view").innerHTML = { jobs: jobs, mine: mine, org: org, admin: admin, profile: profileView }[tab]();
   var f = $("f");
   if (f) f.onsubmit = function (e) {
     e.preventDefault();
@@ -19,4 +23,3 @@ function render() {
 }
 
 boot();
-
