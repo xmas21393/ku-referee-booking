@@ -6,8 +6,10 @@ async function loadData() {
     sb.from("slots").select("id,position,checked_in,events(id,sport,event_date,start_hour,end_hour,status,cancel_reason)").eq("user_id", me.id),
     sb.from("event_notices").select("*").order("created_at", { ascending: false }).limit(50)
   ];
+  if (isStaff()) {
+    q.push(sb.from("profiles").select("id,student_id,full_name,phone,contact_info,fav_sport,avatar_icon,role"));
+  }
   if (me.role === "admin") {
-    q.push(sb.from("profiles").select("id,student_id,full_name,role"));
     q.push(sb.from("audit_log").select("at,actor,action,detail").order("at", { ascending: false }).limit(40));
     q.push(sb.from("slots").select("user_id,events(start_hour,end_hour)").eq("checked_in", true));
   }
@@ -17,7 +19,17 @@ async function loadData() {
   D.board = r[1].data || [];
   D.mine = r[2].data || [];
   D.notices = r[3].data || [];
-  if (me.role === "admin") { D.users = r[4].data || []; D.log = r[5].data || []; D.done = r[6].data || []; }
+
+  var idx = 4;
+  if (isStaff()) {
+    D.users = r[idx++].data || [];
+  } else {
+    D.users = [];
+  }
+  if (me.role === "admin") {
+    D.log = r[idx++].data || [];
+    D.done = r[idx++].data || [];
+  }
 }
 
 async function act(rpc, args, okMsg) {
