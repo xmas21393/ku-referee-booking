@@ -638,3 +638,108 @@ label {
   font-size: 0.85rem;
   color: var(--ink);
 }
+/* ปุ่มขีดสามขีด (Hamburger) และหน้าต่างลิ้นชักด้านขวา */
+.hamburger-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+.hamburger-btn:hover { background: rgba(255, 255, 255, 0.26); }
+
+.drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.55);
+  z-index: 9999;
+  display: flex;
+  justify-content: flex-end;
+  animation: fadeInBackdrop 0.18s ease;
+}
+.drawer-panel {
+  width: min(380px, 90vw);
+  height: 100%;
+  background: var(--card, #fff);
+  color: var(--ink, #14221a);
+  box-shadow: -8px 0 28px rgba(0, 0, 0, 0.22);
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+}
+.drawer-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 18px;
+  border-bottom: 1px solid var(--line, #dce5df);
+  font-size: 1.05rem;
+}
+.drawer-close {
+  background: none;
+  border: none;
+  font-size: 1.6rem;
+  line-height: 1;
+  color: var(--muted, #5c6f63);
+  cursor: pointer;
+  padding: 2px 6px;
+}
+.drawer-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 12px 18px 0;
+}
+.drawer-body { padding: 16px 18px 24px; }
+
+.drawer-profile-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--green-soft, #e7f3ec);
+  margin-bottom: 14px;
+}
+.drawer-avatar {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: var(--green, #006633);
+  color: #fff;
+  font-weight: 700;
+  font-size: 1.2rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.drawer-info-list {
+  display: grid;
+  gap: 10px;
+  border: 1px solid var(--line, #dce5df);
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+.drawer-info-list > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.92rem;
+  border-bottom: 1px dashed var(--line, #dce5df);
+  padding-bottom: 8px;
+}
+.drawer-info-list > div:last-child { border-bottom: none; padding-bottom: 0; }
+
+.drawer-about h4 { margin: 0 0 8px; color: var(--green, #006633); }
+.drawer-about h5 { margin: 14px 0 6px; font-size: 0.95rem; }
+.drawer-about p, .drawer-about li { font-size: 0.92rem; line-height: 1.6; }
+.drawer-about ul { padding-left: 18px; margin: 4px 0; }
+
+@keyframes fadeInBackdrop { from { opacity: 0; } to { opacity: 1; } }
