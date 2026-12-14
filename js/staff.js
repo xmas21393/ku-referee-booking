@@ -51,8 +51,8 @@ function refereeProfileModalHtml() {
     : '<span class="meta">ยังไม่ได้ระบุช่องทางติดต่อในหน้าโปรไฟล์</span>';
 
   return (
-    '<div style="position:fixed;inset:0;background:rgba(0,0,0,0.58);z-index:9000;display:flex;align-items:center;justify-content:center;padding:16px" onclick="if(event.target===this)closeRefereeProfile()">' +
-      '<div class="card" style="max-width:440px;width:100%;margin:0;box-shadow:0 16px 40px rgba(0,0,0,0.35);border-top:4px solid var(--gold)">' +
+    '<div style="position:fixed;inset:0;background:rgba(0,0,0,0.62);z-index:9000;display:flex;align-items:center;justify-content:center;padding:16px" onclick="if(event.target===this)closeRefereeProfile()">' +
+      '<div class="card" style="max-width:440px;width:100%;margin:0;box-shadow:0 16px 40px rgba(0,0,0,0.35);border-top:5px solid var(--gold)">' +
         '<div class="row" style="align-items:center;margin-bottom:12px">' +
           '<div style="display:flex;gap:12px;align-items:center">' +
             avHtml +
@@ -102,11 +102,18 @@ function submitEditEvent(e, id) {
 function cancelEventJob(id) {
   var reasonInput = $("cancel-reason-" + id);
   var reason = reasonInput ? reasonInput.value.trim() : "";
-  if (!confirm("ยืนยันยกเลิกงานนี้หรือไม่? ระบบจะบันทึกแจ้งผู้ที่จองไว้ทันที")) return;
-  act("cancel_event", {
-    p_event_id: id,
-    p_reason: reason || "ผู้จัดโครงการยกเลิกรายการแข่งขัน"
-  }, "ยกเลิกงานและแจ้งผู้จองแล้ว");
+  showConfirmModal({
+    title: "ยืนยันยกเลิกรายการแข่งขัน",
+    message: "ยืนยันยกเลิกงานนี้หรือไม่? ระบบจะปิดรับสมัครและส่งแจ้งเตือนไปยังนิสิตที่จองไว้ทุกคนทันที",
+    confirmText: "ยืนยันยกเลิกงานนี้",
+    tone: "danger",
+    onConfirm: function () {
+      act("cancel_event", {
+        p_event_id: id,
+        p_reason: reason || "ผู้จัดโครงการยกเลิกรายการแข่งขัน"
+      }, "ยกเลิกงานและแจ้งผู้จองแล้ว");
+    }
+  });
 }
 
 function org() {
@@ -164,14 +171,14 @@ function org() {
           ? '<span class="tag" style="margin-top:2px">จ่ายค่าตอบแทนแล้ว (' + ev.pay_baht + ' บ.)</span>'
           : '<span class="tag pay" style="margin-top:2px">ยังไม่จ่าย (' + ev.pay_baht + ' บ.)</span>';
         var payBtn = !isCancelled
-          ? '<button type="button" class="btn' + (b.paid ? " alt" : " gold") + '" style="padding:4px 8px;font-size:0.8rem" onclick="togglePaid(' + b.id + ',' + !b.paid + ')">' + (b.paid ? "ยกเลิกสถานะจ่ายเงิน" : "บันทึกจ่ายเงินแล้ว") + '</button>'
+          ? '<button type="button" class="btn' + (b.paid ? " alt" : " gold") + '" style="padding:4px 8px;font-size:0.8rem" onclick="togglePaid(' + b.id + ',' + !b.paid + ','' + esc(b.display_name).replace(/'/g, "\\'") + '')">' + (b.paid ? "ยกเลิกสถานะจ่ายเงิน" : "บันทึกจ่ายเงินแล้ว") + '</button>'
           : "";
         h += '<div class="slot ' + (b.checked_in ? "done" : "taken") + '">' +
           '<span class="no">' + b.position + '</span>' +
           '<span class="who">' + esc(b.display_name) + '</span>' +
           payBadge +
           '<button type="button" class="btn gold" style="padding:4px 8px;font-size:0.8rem" onclick="openRefereeProfile(\'' + esc(b.user_id) + '\',\'' + esc(b.display_name).replace(/'/g, "\\'") + '\',\'' + esc(ev.sport).replace(/'/g, "\\'") + '\',' + b.position + ')">ดูโปรไฟล์ / ติดต่อ</button>' +
-          (!isCancelled ? '<button class="btn' + (b.checked_in ? " alt" : "") + '" onclick="checkin(' + b.id + "," + !b.checked_in + ')">' + (b.checked_in ? "ยกเลิกเช็กชื่อ" : "เช็กชื่อว่ามาจริง") + "</button>" : '<span class="meta">ยกเลิกงาน</span>') +
+          (!isCancelled ? '<button class="btn' + (b.checked_in ? " alt" : "") + '" onclick="checkin(' + b.id + "," + !b.checked_in + ','' + esc(b.display_name).replace(/'/g, "\\'") + '')">' + (b.checked_in ? "ยกเลิกเช็กชื่อ" : "เช็กชื่อว่ามาจริง") + "</button>" : '<span class="meta">ยกเลิกงาน</span>') +
           payBtn +
           "</div>";
       } else {
@@ -183,6 +190,26 @@ function org() {
   return h;
 }
 
-function checkin(id, v) { act("set_check_in", { p_slot_id: id, p_value: v }, v ? "เช็กชื่อแล้ว" : "ยกเลิกการเช็กชื่อแล้ว"); }
+function checkin(id, v, whoName) {
+  showConfirmModal({
+    title: v ? "ยืนยันเช็กชื่อผู้ตัดสิน" : "ยกเลิกการเช็กชื่อ",
+    message: (v ? "ยืนยันว่า " : "ต้องการยกเลิกการเช็กชื่อของ ") + (whoName || "นิสิต") + (v ? " มาปฏิบัติหน้าที่จริงใช่หรือไม่?" : " ใช่หรือไม่?"),
+    confirmText: v ? "ยืนยันเช็กชื่อมาจริง" : "ยืนยันยกเลิกเช็กชื่อ",
+    tone: v ? "ok" : "danger",
+    onConfirm: function () {
+      act("set_check_in", { p_slot_id: id, p_value: v }, v ? "เช็กชื่อแล้ว" : "ยกเลิกการเช็กชื่อแล้ว");
+    }
+  });
+}
 
-function togglePaid(id, v) { act("set_paid", { p_slot_id: id, p_value: v }, v ? "บันทึกการจ่ายค่าตอบแทนแล้ว" : "ยกเลิกสถานะการจ่ายเงินแล้ว"); }
+function togglePaid(id, v, whoName) {
+  showConfirmModal({
+    title: v ? "ยืนยันบันทึกจ่ายค่าตอบแทน" : "ยกเลิกสถานะการจ่ายเงิน",
+    message: (v ? "ยืนยันการจ่ายค่าตอบแทนให้ " : "ยกเลิกสถานะจ่ายเงินของ ") + (whoName || "นิสิต") + " ใช่หรือไม่?",
+    confirmText: v ? "ยืนยันจ่ายเงินแล้ว" : "ยืนยันยกเลิกสถานะ",
+    tone: v ? "warn" : "danger",
+    onConfirm: function () {
+      act("set_paid", { p_slot_id: id, p_value: v }, v ? "บันทึกการจ่ายค่าตอบแทนแล้ว" : "ยกเลิกสถานะการจ่ายเงินแล้ว");
+    }
+  });
+}

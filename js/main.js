@@ -1,5 +1,76 @@
-/* ตัวแสดงผลหลัก (เมนูตามบทบาท) และจุดเริ่มต้นของโปรแกรม */
+/* ตัวแสดงผลหลัก (เมนูตามบทบาท ปรับสไตล์ ป๊อปอัปยืนยัน) และจุดเริ่มต้นของโปรแกรม */
+var currentThemeStyle = localStorage.getItem("ku_ref_theme") || "ku";
+var pendingConfirmModal = null;
+
+function applyThemeStyle(themeName) {
+  currentThemeStyle = themeName || "ku";
+  localStorage.setItem("ku_ref_theme", currentThemeStyle);
+  document.documentElement.setAttribute("data-theme", currentThemeStyle);
+  var snowCanvas = $("xmas-snow-canvas");
+  if (snowCanvas) {
+    snowCanvas.style.display = (currentThemeStyle === "christmas") ? "block" : "none";
+  }
+}
+
+function renderStyleSwitcher() {
+  var box = $("style-switcher");
+  if (!box) return;
+  var styles = [
+    ["ku", "ธีมพลศึกษา"],
+    ["dark", "โหมดมืด"],
+    ["christmas", "คริสต์มาส"]
+  ];
+  box.innerHTML = styles.map(function (st) {
+    var active = (currentThemeStyle === st[0]);
+    return '<button type="button" class="btn' + (active ? ' gold' : '') + '" style="padding:3px 9px;font-size:0.76rem;' + (active ? '' : 'background:rgba(255,255,255,0.16);color:#fff') + '" onclick="applyThemeStyle('' + st[0] + '');renderStyleSwitcher()">' + st[1] + '</button>';
+  }).join("");
+}
+
+function showConfirmModal(opts) {
+  pendingConfirmModal = opts || null;
+  renderConfirmModal();
+}
+
+function closeConfirmModal() {
+  pendingConfirmModal = null;
+  renderConfirmModal();
+}
+
+function runConfirmedAction() {
+  var fn = pendingConfirmModal && pendingConfirmModal.onConfirm;
+  pendingConfirmModal = null;
+  renderConfirmModal();
+  if (typeof fn === "function") fn();
+}
+
+function renderConfirmModal() {
+  var root = $("confirm-root");
+  if (!root) return;
+  if (!pendingConfirmModal) {
+    root.innerHTML = "";
+    return;
+  }
+  var m = pendingConfirmModal;
+  var tone = m.tone || "ok";
+  var btnClass = tone === "danger" ? "btn-confirm-danger" : (tone === "warn" ? "btn-confirm-warn" : "btn-confirm-ok");
+
+  root.innerHTML =
+    '<div class="confirm-backdrop" onclick="if(event.target===this)closeConfirmModal()">' +
+      '<div class="confirm-box tone-' + esc(tone) + '">' +
+        '<h3 style="margin:0 0 8px;font-size:1.12rem">' + esc(m.title || "ยืนยันการทำรายการ") + '</h3>' +
+        '<div style="font-size:0.95rem;line-height:1.55">' + esc(m.message || "") + '</div>' +
+        '<div class="confirm-actions">' +
+          '<button type="button" class="btn btn-confirm-cancel" onclick="closeConfirmModal()">ยกเลิก</button>' +
+          '<button type="button" class="btn ' + btnClass + '" onclick="runConfirmedAction()">' + esc(m.confirmText || "ยืนยัน") + '</button>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+}
+
 function render() {
+  applyThemeStyle(currentThemeStyle);
+  renderStyleSwitcher();
+
   if (!me) {
     $("me").innerHTML = "";
     $("nav").innerHTML = "";
@@ -11,12 +82,17 @@ function render() {
     ? '<span class="me-avatar">' + avatarSvgByKey(me.avatar_icon || "whistle") + "</span>"
     : "";
 
+  var rtBadge = (typeof rtConnected !== "undefined" && rtConnected)
+    ? '<span class="rt-pill" title="ข้อมูลอัปเดตอัตโนมัติแบบเรียลไทม์"><span class="rt-dot"></span>เรียลไทม์</span>'
+    : "";
+
   $("me").innerHTML =
     '<span style="display:inline-flex;align-items:center;gap:6px">' +
       avSvg + esc(me.full_name || me.display_name || "") + " (" + roleName(me.role) + ")" +
-    '</span> <button class="btn gold" id="out">ออกจากระบบ</button>';
+    '</span> ' + rtBadge + ' <button class="btn gold" id="out">ออกจากระบบ</button>';
 
   $("out").onclick = async function () {
+    if (typeof stopRealtimeSync === "function") stopRealtimeSync();
     await sb.auth.signOut();
     me = null;
     tab = "jobs";
@@ -32,7 +108,7 @@ function render() {
 
   $("nav").innerHTML = tabs.map(function (t) {
     var active = t[0] === tab ? " on" : "";
-    return '<button class="' + active + '" onclick="tab=\'' + t[0] + '\';render()">' + t[1] + "</button>";
+    return '<button class="' + active + '" onclick="tab='' + t[0] + '';render()">' + t[1] + "</button>";
   }).join("");
 
   var viewMap = { jobs: jobs, mine: mine, org: org, admin: admin };
@@ -59,4 +135,5 @@ function render() {
   }
 }
 
+applyThemeStyle(currentThemeStyle);
 boot();

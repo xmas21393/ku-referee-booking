@@ -1,5 +1,11 @@
-/* หน้าของนิสิต: งานที่เปิดรับ จอง ยกเลิก ชั่วโมงของฉัน และพิมพ์สรุปชั่วโมง */
+/* หน้าของนิสิต: ช่องค้นหา ปฏิทินตารางงาน จอง ยกเลิก ชั่วโมงของฉัน และพิมพ์สรุปชั่วโมง */
 var urgentDaysWindow = 3;
+var jobSearchQuery = "";
+var jobFilterMode = "all"; // all | free | mine
+var showCalendarBox = false;
+var calYear = new Date().getFullYear();
+var calMonth = new Date().getMonth();
+var selectedCalDate = "";
 
 function boardOf(eid) { return D.board.filter(function (b) { return b.event_id === eid; }); }
 
@@ -26,6 +32,107 @@ function dueBadgeText(diff) {
 function setUrgentWindow(days) {
   urgentDaysWindow = +days || 3;
   render();
+}
+
+function setJobSearch(val) {
+  jobSearchQuery = val || "";
+  render();
+  var inp = $("job-search-input");
+  if (inp) {
+    inp.focus();
+    inp.setSelectionRange(inp.value.length, inp.value.length);
+  }
+}
+
+function setJobFilter(modeVal) {
+  jobFilterMode = modeVal || "all";
+  render();
+}
+
+function toggleCalendarBox() {
+  showCalendarBox = !showCalendarBox;
+  render();
+}
+
+function shiftCalendarMonth(delta) {
+  calMonth += delta;
+  if (calMonth > 11) { calMonth = 0; calYear++; }
+  if (calMonth < 0) { calMonth = 11; calYear--; }
+  render();
+}
+
+function selectCalendarDate(iso) {
+  selectedCalDate = (selectedCalDate === iso) ? "" : iso;
+  render();
+}
+
+function calendarScheduleHtml() {
+  if (!showCalendarBox) return "";
+  var monthNames = ["มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน", "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"];
+  var firstDay = new Date(calYear, calMonth, 1).getDay();
+  var daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+  var todayIso = today();
+
+  var eventsByDate = {};
+  D.events.forEach(function (ev) {
+    if (ev.status === "cancelled") return;
+    eventsByDate[ev.event_date] = eventsByDate[ev.event_date] || [];
+    eventsByDate[ev.event_date].push(ev);
+  });
+
+  var heads = ["อา.", "จ.", "อ.", "พ.", "พฤ.", "ศ.", "ส."].map(function (d) {
+    return '<div class="cal-head">' + d + '</div>';
+  }).join("");
+
+  var cells = "";
+  for (var i = 0; i < firstDay; i++) {
+    cells += '<div class="cal-cell empty-day"></div>';
+  }
+  for (var day = 1; day <= daysInMonth; day++) {
+    var mm = String(calMonth + 1).padStart(2, "0");
+    var dd = String(day).padStart(2, "0");
+    var iso = calYear + "-" + mm + "-" + dd;
+    var dayEvents = eventsByDate[iso] || [];
+    var isToday = (iso === todayIso);
+    var isSelected = (iso === selectedCalDate);
+    var dots = dayEvents.map(function (ev) {
+      var slots = boardOf(ev.id);
+      var isMine = slots.some(function (b) { return b.user_id === me.id; });
+      return '<span class="cal-dot' + (isMine ? ' mine' : '') + '" title="' + esc(ev.sport) + '"></span>';
+    }).join("");
+
+    cells += '<button type="button" class="cal-cell' + (isToday ? ' today' : '') + (isSelected ? ' selected' : '') + '" onclick="selectCalendarDate('' + iso + '')">' +
+      '<span style="font-weight:700;font-size:0.85rem">' + day + '</span>' +
+      '<div class="cal-dots">' + dots + '</div>' +
+    '</button>';
+  }
+
+  return '<div class="card">' +
+    '<div class="row" style="align-items:center">' +
+      '<div><h3>ปฏิทินตารางงานผู้ตัดสิน</h3><div class="meta">จุดสีเขียว = มีงานแข่ง • จุดสีส้ม = งานที่คุณจองไว้ (คลิกที่วันที่เพื่อกรอง)</div></div>' +
+      '<div style="display:flex;gap:6px;align-items:center">' +
+        '<button type="button" class="btn gold" style="padding:4px 10px" onclick="shiftCalendarMonth(-1)">&lt;</button>' +
+        '<strong>' + monthNames[calMonth] + ' ' + (calYear + 543) + '</strong>' +
+        '<button type="button" class="btn gold" style="padding:4px 10px" onclick="shiftCalendarMonth(1)">&gt;</button>' +
+      '</div>' +
+    '</div>' +
+    '<div class="cal-grid">' + heads + cells + '</div>' +
+    (selectedCalDate ? '<div style="margin-top:10px;display:flex;justify-content:space-between;align-items:center"><span class="tag">กำลังแสดงงานวันที่ ' + dt(selectedCalDate) + '</span><button type="button" class="btn alt" style="padding:3px 10px;font-size:0.8rem" onclick="selectCalendarDate('')">ล้างตัวกรองวันที่</button></div>' : '') +
+  '</div>';
+}
+
+function searchAndFilterBarHtml() {
+  return '<div class="card" style="padding:12px 16px">' +
+    '<div class="row" style="align-items:center;gap:8px">' +
+      '<input id="job-search-input" type="search" value="' + esc(jobSearchQuery) + '" oninput="setJobSearch(this.value)" placeholder="ค้นหาชื่อกีฬา, สนาม, หรือชื่อผู้ตัดสิน..." style="flex:1 1 220px">' +
+      '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
+        '<button type="button" class="btn' + (jobFilterMode === "all" ? "" : " alt") + '" style="' + (jobFilterMode === "all" ? "" : "border-color:var(--green);color:var(--green)") + '" onclick="setJobFilter('all')">ทั้งหมด</button>' +
+        '<button type="button" class="btn' + (jobFilterMode === "free" ? "" : " alt") + '" style="' + (jobFilterMode === "free" ? "" : "border-color:var(--green);color:var(--green)") + '" onclick="setJobFilter('free')">เฉพาะที่ว่าง</button>' +
+        '<button type="button" class="btn' + (jobFilterMode === "mine" ? "" : " alt") + '" style="' + (jobFilterMode === "mine" ? "" : "border-color:var(--green);color:var(--green)") + '" onclick="setJobFilter('mine')">ที่ฉันจอง</button>' +
+        '<button type="button" class="btn gold" onclick="toggleCalendarBox()">' + (showCalendarBox ? "ซ่อนปฏิทิน" : "ปฏิทินตารางงาน") + '</button>' +
+      '</div>' +
+    '</div>' +
+  '</div>';
 }
 
 function urgentUpcomingBox() {
@@ -73,27 +180,48 @@ function noticesBox() {
 }
 
 function jobs() {
-  var list = D.events.filter(function (e) { return e.event_date >= today(); });
-  var h = urgentUpcomingBox() + noticesBox() + '<div class="note">กดจองได้เฉพาะตำแหน่งว่าง ยกเลิกได้เฉพาะของตัวเอง และทุกการจองมีบันทึกว่าใครทำเมื่อไร</div>';
+  var q = jobSearchQuery.trim().toLowerCase();
+  var list = D.events.filter(function (e) {
+    if (!selectedCalDate && e.event_date < today()) return false;
+    if (selectedCalDate && e.event_date !== selectedCalDate) return false;
+
+    var slots = boardOf(e.id);
+    if (jobFilterMode === "free") {
+      if (e.status === "cancelled" || !slots.some(function (b) { return !b.user_id; })) return false;
+    } else if (jobFilterMode === "mine") {
+      if (!slots.some(function (b) { return b.user_id === me.id; })) return false;
+    }
+
+    if (q) {
+      var refNames = slots.map(function (b) { return b.display_name || ""; }).join(" ").toLowerCase();
+      var hay = (e.sport + " " + e.venue + " " + e.event_date + " " + refNames).toLowerCase();
+      if (hay.indexOf(q) === -1) return false;
+    }
+    return true;
+  });
+
+  var h = urgentUpcomingBox() + noticesBox() + searchAndFilterBarHtml() + calendarScheduleHtml() +
+    '<div class="note">กดจองได้เฉพาะตำแหน่งว่าง ยกเลิกได้เฉพาะของตัวเอง ระบบอัปเดตข้อมูลแบบเรียลไทม์อัตโนมัติ</div>';
+
   list.forEach(function (ev) {
     var isCancelled = ev.status === "cancelled";
     var diff = dayDiffFromToday(ev.event_date);
-    var soonTag = (!isCancelled && diff <= urgentDaysWindow) ? ' <span class="urgent-badge">' + esc(dueBadgeText(diff)) + '</span>' : '';
+    var soonTag = (!isCancelled && diff >= 0 && diff <= urgentDaysWindow) ? ' <span class="urgent-badge">' + esc(dueBadgeText(diff)) + '</span>' : '';
 
-    h += '<div class="card' + (!isCancelled && diff <= urgentDaysWindow ? ' urgent-card' : '') + '"><div class="row"><div><h3><span class="ref-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="6" r="3"/><path d="M7 14c0-2.5 2.2-4 5-4s5 1.5 5 4v2H7z"/><path d="M5 11h14"/><circle cx="17" cy="19" r="3"/><path d="M14 19H6l-2 2h8"/></svg>' + esc(ev.sport) + '</span>' + soonTag + (isCancelled ? ' <span class="tag" style="background:var(--red-soft);color:var(--red)">ยกเลิกแล้ว</span>' : '') + '</h3><div class="meta">' + dt(ev.event_date) + " เวลา " + ev.start_hour + ".00-" + ev.end_hour + ".00 น. ณ " + esc(ev.venue) + '</div></div><div><span class="tag">' + (ev.end_hour - ev.start_hour) + ' ชั่วโมง</span> <span class="tag pay">' + ev.pay_baht + ' บาท/วัน</span></div></div>';
+    h += '<div class="card' + (!isCancelled && diff >= 0 && diff <= urgentDaysWindow ? ' urgent-card' : '') + '"><div class="row"><div><h3><span class="ref-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="6" r="3"/><path d="M7 14c0-2.5 2.2-4 5-4s5 1.5 5 4v2H7z"/><path d="M5 11h14"/><circle cx="17" cy="19" r="3"/><path d="M14 19H6l-2 2h8"/></svg>' + esc(ev.sport) + '</span>' + soonTag + (isCancelled ? ' <span class="tag" style="background:var(--red-soft);color:var(--red)">ยกเลิกแล้ว</span>' : '') + '</h3><div class="meta">' + dt(ev.event_date) + " เวลา " + ev.start_hour + ".00-" + ev.end_hour + ".00 น. ณ " + esc(ev.venue) + '</div></div><div><span class="tag">' + (ev.end_hour - ev.start_hour) + ' ชั่วโมง</span> <span class="tag pay">' + ev.pay_baht + ' บาท/วัน</span></div></div>';
     if (isCancelled && ev.cancel_reason) {
       h += '<div class="note" style="margin-top:10px;background:var(--red-soft);color:var(--red)">งานนี้ถูกยกเลิก — เหตุผล: ' + esc(ev.cancel_reason) + '</div>';
     }
     h += '<div class="slots">';
     boardOf(ev.id).forEach(function (b) {
       if (isCancelled) h += '<div class="slot"><span class="no">' + b.position + '</span><span class="meta">ยกเลิกแล้ว</span></div>';
-      else if (!b.user_id) h += '<div class="slot free"><span class="no">' + b.position + '</span><span class="meta">ว่าง</span><button class="btn" onclick="book(' + b.id + ')">จองตำแหน่งนี้</button></div>';
-      else if (b.user_id === me.id) h += '<div class="slot mine"><span class="no">' + b.position + '</span><span class="who">คุณ</span>' + (b.checked_in ? '<span class="meta">เข้าร่วมแล้ว</span>' : '<button class="btn alt" onclick="cancelSlot(' + b.id + ')">ยกเลิก</button>') + '</div>';
+      else if (!b.user_id) h += '<div class="slot free"><span class="no">' + b.position + '</span><span class="meta">ว่าง</span><button class="btn" onclick="book(' + b.id + ','' + esc(ev.sport).replace(/'/g, "\\'") + '',' + b.position + ')">จองตำแหน่งนี้</button></div>';
+      else if (b.user_id === me.id) h += '<div class="slot mine"><span class="no">' + b.position + '</span><span class="who">คุณ</span>' + (b.checked_in ? '<span class="meta">เข้าร่วมแล้ว</span>' : '<button class="btn alt" onclick="cancelSlot(' + b.id + ','' + esc(ev.sport).replace(/'/g, "\\'") + '',' + b.position + ')">ยกเลิก</button>') + '</div>';
       else h += '<div class="slot taken"><span class="no">' + b.position + '</span><span class="who">' + esc(b.display_name) + '</span><span class="meta">จองแล้ว</span></div>';
     });
     h += "</div></div>";
   });
-  return list.length ? h : h + '<div class="empty">ยังไม่มีงานที่เปิดรับ</div>';
+  return list.length ? h : h + '<div class="empty">ไม่พบรายการงานที่ตรงกับเงื่อนไข</div>';
 }
 
 function printMyHours() {
@@ -205,6 +333,26 @@ function mine() {
       "</table></div></div>";
 }
 
-function book(id) { act("book_slot", { p_slot_id: id }, "จองสำเร็จ"); }
+function book(id, sportName, posNo) {
+  showConfirmModal({
+    title: "ยืนยันการจองตำแหน่งผู้ตัดสิน",
+    message: "คุณต้องการลงทะเบียนจองตำแหน่งที่ " + (posNo || "") + (sportName ? " (" + sportName + ")" : "") + " ใช่หรือไม่?",
+    confirmText: "ยืนยันจองตำแหน่งนี้",
+    tone: "ok",
+    onConfirm: function () {
+      act("book_slot", { p_slot_id: id }, "จองสำเร็จ");
+    }
+  });
+}
 
-function cancelSlot(id) { act("cancel_slot", { p_slot_id: id }, "ยกเลิกแล้ว"); }
+function cancelSlot(id, sportName, posNo) {
+  showConfirmModal({
+    title: "ยืนยันยกเลิกการจอง",
+    message: "คุณต้องการยกเลิกตำแหน่งที่ " + (posNo || "") + (sportName ? " (" + sportName + ")" : "") + " ใช่หรือไม่?",
+    confirmText: "ยืนยันยกเลิกการจอง",
+    tone: "danger",
+    onConfirm: function () {
+      act("cancel_slot", { p_slot_id: id }, "ยกเลิกแล้ว");
+    }
+  });
+}

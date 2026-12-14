@@ -9,7 +9,8 @@
     width: "100%",
     height: "100%",
     pointerEvents: "none",
-    zIndex: "9999"
+    zIndex: "9999",
+    display: (localStorage.getItem("ku_ref_theme") === "christmas") ? "block" : "none"
   });
   document.body.appendChild(canvas);
 
@@ -37,22 +38,24 @@
   }
 
   function draw() {
-    ctx.clearRect(0, 0, w, h);
-    ctx.fillStyle = "rgba(255, 255, 255, 0.82)";
-    ctx.beginPath();
-    for (const f of flakes) {
-      ctx.moveTo(f.x, f.y);
-      ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-      f.y += f.d;
-      f.x += f.drift;
-      if (f.y > h) {
-        f.y = -5;
-        f.x = Math.random() * w;
+    if (canvas.style.display !== "none") {
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = "rgba(255, 255, 255, 0.82)";
+      ctx.beginPath();
+      for (const f of flakes) {
+        ctx.moveTo(f.x, f.y);
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        f.y += f.d;
+        f.x += f.drift;
+        if (f.y > h) {
+          f.y = -5;
+          f.x = Math.random() * w;
+        }
+        if (f.x > w) f.x = 0;
+        if (f.x < 0) f.x = w;
       }
-      if (f.x > w) f.x = 0;
-      if (f.x < 0) f.x = w;
+      ctx.fill();
     }
-    ctx.fill();
     requestAnimationFrame(draw);
   }
 

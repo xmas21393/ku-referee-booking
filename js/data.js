@@ -1,4 +1,8 @@
-/* โหลดข้อมูลจาก Supabase และเรียกฟังก์ชันในฐานข้อมูล (rpc) */
+/* โหลดข้อมูลจาก Supabase แบบเรียลไทม์ และเรียกฟังก์ชันในฐานข้อมูล (rpc) */
+var rtChannel = null;
+var rtReloadTimer = null;
+var rtConnected = false;
+
 async function loadData() {
   var q = [
     sb.from("events").select("*").order("event_date").order("start_hour"),
@@ -7,7 +11,7 @@ async function loadData() {
     sb.from("event_notices").select("*").order("created_at", { ascending: false }).limit(50)
   ];
   if (isStaff()) {
-    q.push(sb.from("profiles").select("id,student_id,full_name,phone,contact_info,fav_sport,avatar_icon,role"));
+    q.push(sb.from("profiles").select("id,student_id,full_name,email,phone,contact_info,fav_sport,avatar_icon,role"));
   }
   if (me.role === "admin") {
     q.push(sb.from("audit_log").select("at,actor,action,detail").order("at", { ascending: false }).limit(40));
@@ -29,6 +33,40 @@ async function loadData() {
   if (me.role === "admin") {
     D.log = r[idx++].data || [];
     D.done = r[idx++].data || [];
+  }
+}
+
+function scheduleRealtimeRefresh() {
+  clearTimeout(rtReloadTimer);
+  rtReloadTimer = setTimeout(async function () {
+    if (!me) return;
+    await loadData();
+    if (typeof render === "function") render();
+  }, 300);
+}
+
+function startRealtimeSync() {
+  if (rtChannel) {
+    sb.removeChannel(rtChannel);
+    rtChannel = null;
+  }
+  if (!me) return;
+
+  rtChannel = sb.channel("ku-referee-live")
+    .on("postgres_changes", { event: "*", schema: "public", table: "slots" }, scheduleRealtimeRefresh)
+    .on("postgres_changes", { event: "*", schema: "public", table: "events" }, scheduleRealtimeRefresh)
+    .on("postgres_changes", { event: "*", schema: "public", table: "event_notices" }, scheduleRealtimeRefresh)
+    .subscribe(function (status) {
+      rtConnected = (status === "SUBSCRIBED");
+      if (typeof render === "function") render();
+    });
+}
+
+function stopRealtimeSync() {
+  rtConnected = false;
+  if (rtChannel) {
+    sb.removeChannel(rtChannel);
+    rtChannel = null;
   }
 }
 
