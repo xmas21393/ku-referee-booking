@@ -116,8 +116,8 @@
   };
 
   function injectHamburgerBtn() {
-    var box = document.getElementById("style-switcher");
-    if (!box || document.getElementById("hamburger-menu-btn")) return;
+    var slot = document.getElementById("hamburger-slot") || document.getElementById("style-switcher");
+    if (!slot || document.getElementById("hamburger-menu-btn")) return;
     var btn = document.createElement("button");
     btn.id = "hamburger-menu-btn";
     btn.type = "button";
@@ -131,7 +131,7 @@
         '<line x1="3" y1="18" x2="21" y2="18"></line>' +
       '</svg>';
     btn.onclick = function () { window.openMenuDrawer(); };
-    box.appendChild(btn);
+    slot.appendChild(btn);
   }
 
   if (document.readyState === "loading") {
@@ -139,5 +139,4 @@
   } else {
     injectHamburgerBtn();
   }
-  setTimeout(injectHamburgerBtn, 300);
 })();
