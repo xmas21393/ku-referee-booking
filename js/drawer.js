@@ -1,4 +1,4 @@
-/* เมนูขีดสามขีด (Hamburger Drawer): แสดงโปรไฟล์ย่อ + หน้าเกี่ยวกับระบบ (About) */
+/* เมนูขีดสามขีด (Hamburger Drawer): โปรไฟล์ย่อ + คู่มือ/กติกา + เกี่ยวกับระบบ (About) */
 (function () {
   var drawerOpen = false;
   var drawerTab = "profile";
@@ -27,6 +27,7 @@
     }
 
     var hasUser = (typeof me !== "undefined" && me);
+    if (!hasUser && drawerTab === "profile") drawerTab = "rules";
     var bodyHtml = "";
 
     if (drawerTab === "profile" && hasUser) {
@@ -48,6 +49,32 @@
           '<button type="button" class="btn" onclick="goProfileFromDrawer()">แก้ไขข้อมูลโปรไฟล์</button>' +
           '<button type="button" class="btn alt" style="border-color:var(--red);color:var(--red)" onclick="logoutFromDrawer()">ออกจากระบบ</button>' +
         '</div>';
+    } else if (drawerTab === "rules") {
+      bodyHtml =
+        '<div class="drawer-about">' +
+          '<h4>คู่มือและกติกาการปฏิบัติหน้าที่ผู้ตัดสิน</h4>' +
+          '<h5>1. การจองคิวตัดสิน</h5>' +
+          '<ul>' +
+            '<li>กดจองได้เฉพาะตำแหน่งที่ขึ้นสถานะ <strong>ว่าง</strong></li>' +
+            '<li>ระบบไม่อนุญาตให้จองงานที่มีวันและเวลาทับซ้อนกัน</li>' +
+            '<li>หลังจองสำเร็จ แนะนำกดปุ่ม <strong>+Google Cal</strong> หรือ <strong>.ics</strong> เพื่อตั้งเตือนในปฏิทินมือถือ</li>' +
+          '</ul>' +
+          '<h5>2. การยกเลิกคิวตัดสิน</h5>' +
+          '<ul>' +
+            '<li>สามารถกดยกเลิกด้วยตนเองได้ล่วงหน้า <strong>อย่างน้อย 24 ชั่วโมง</strong> ก่อนเวลาแข่งขัน</li>' +
+            '<li>หากเหลือเวลาไม่ถึง 24 ชั่วโมง ระบบจะล็อกการยกเลิก กรุณาติดต่อผู้จัดโครงการโดยตรงเพื่อหาผู้ตัดสินทดแทน</li>' +
+          '</ul>' +
+          '<h5>3. การรายงานตัวและการแต่งกาย</h5>' +
+          '<ul>' +
+            '<li>รายงานตัวต่อผู้จัดโครงการ ณ สนามแข่งขัน <strong>ก่อนเวลาแข่งอย่างน้อย 30 นาที</strong></li>' +
+            '<li>แต่งกายชุดผู้ตัดสินหรือชุดพลศึกษาที่สุภาพเรียบร้อย พร้อมอุปกรณ์ประจำตัว (นกหวีด/นาฬิกา)</li>' +
+          '</ul>' +
+          '<h5>4. การนับชั่วโมงและเบิกค่าตอบแทน</h5>' +
+          '<ul>' +
+            '<li>ชั่วโมงจะถูกบันทึกเมื่อผู้จัดโครงการกด <strong>เช็กชื่อเข้าร่วม</strong> หลังจบการแข่งขัน</li>' +
+            '<li>สามารถพิมพ์เอกสารรับรองชั่วโมง (PDF) ได้ที่แท็บ <strong>ชั่วโมงของฉัน</strong></li>' +
+          '</ul>' +
+        '</div>';
     } else {
       bodyHtml =
         '<div class="drawer-about">' +
@@ -66,11 +93,15 @@
     }
 
     var tabsHtml = hasUser
-      ? '<div class="drawer-tabs">' +
-          '<button type="button" class="btn' + (drawerTab === "profile" ? "" : " alt") + '" onclick="switchDrawerTab(\'profile\')">โปรไฟล์ของฉัน</button>' +
-          '<button type="button" class="btn' + (drawerTab === "about" ? "" : " alt") + '" onclick="switchDrawerTab(\'about\')">เกี่ยวกับระบบ</button>' +
+      ? '<div class="drawer-tabs" style="grid-template-columns:repeat(3,1fr)">' +
+          '<button type="button" class="btn' + (drawerTab === "profile" ? "" : " alt") + '" style="padding:6px 4px;font-size:0.82rem" onclick="switchDrawerTab(\'profile\')">โปรไฟล์</button>' +
+          '<button type="button" class="btn' + (drawerTab === "rules" ? "" : " alt") + '" style="padding:6px 4px;font-size:0.82rem" onclick="switchDrawerTab(\'rules\')">คู่มือ/กติกา</button>' +
+          '<button type="button" class="btn' + (drawerTab === "about" ? "" : " alt") + '" style="padding:6px 4px;font-size:0.82rem" onclick="switchDrawerTab(\'about\')">เกี่ยวกับ</button>' +
         '</div>'
-      : '';
+      : '<div class="drawer-tabs">' +
+          '<button type="button" class="btn' + (drawerTab === "rules" ? "" : " alt") + '" onclick="switchDrawerTab(\'rules\')">คู่มือ/กติกา</button>' +
+          '<button type="button" class="btn' + (drawerTab === "about" ? "" : " alt") + '" onclick="switchDrawerTab(\'about\')">เกี่ยวกับระบบ</button>' +
+        '</div>';
 
     root.innerHTML =
       '<div class="drawer-backdrop" onclick="closeMenuDrawer()">' +
@@ -87,7 +118,7 @@
 
   window.openMenuDrawer = function (defaultTab) {
     var hasUser = (typeof me !== "undefined" && me);
-    drawerTab = defaultTab || (hasUser ? "profile" : "about");
+    drawerTab = defaultTab || (hasUser ? "profile" : "rules");
     drawerOpen = true;
     renderDrawer();
   };
@@ -122,8 +153,8 @@
     btn.id = "hamburger-menu-btn";
     btn.type = "button";
     btn.className = "hamburger-btn";
-    btn.setAttribute("aria-label", "เปิดเมนูโปรไฟล์และเกี่ยวกับระบบ");
-    btn.title = "โปรไฟล์และเกี่ยวกับระบบ";
+    btn.setAttribute("aria-label", "เปิดเมนูโปรไฟล์ คู่มือ และเกี่ยวกับระบบ");
+    btn.title = "โปรไฟล์ คู่มือ และเกี่ยวกับระบบ";
     btn.innerHTML =
       '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">' +
         '<line x1="3" y1="6" x2="21" y2="6"></line>' +
