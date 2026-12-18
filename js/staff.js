@@ -1,6 +1,17 @@
-/* หน้าผู้จัดโครงการ: สร้างงาน แก้ไข/ยกเลิกงาน แจ้งผู้จอง เช็กชื่อ จ่ายค่าตอบแทน และดูโปรไฟล์ผู้จอง */
+/* หน้าผู้จัดโครงการ: สร้างงาน แก้ไข/ยกเลิกงาน แนบ QR Code กลุ่ม LINE แจ้งผู้จอง เช็กชื่อ จ่ายค่าตอบแทน และดูโปรไฟล์ผู้จอง */
 var editingEventId = null;
 var inspectingProfile = null;
+
+function readQrAsDataUrl(fileInputId) {
+  var inp = document.getElementById(fileInputId);
+  if (!inp || !inp.files || !inp.files[0]) return Promise.resolve(null);
+  return new Promise(function (resolve) {
+    var reader = new FileReader();
+    reader.onload = function (e) { resolve(e.target.result); };
+    reader.onerror = function () { resolve(null); };
+    reader.readAsDataURL(inp.files[0]);
+  });
+}
 
 function findUserProfile(userId) {
   return (D.users || []).find(function (u) { return String(u.id) === String(userId); }) || null;
@@ -99,19 +110,59 @@ function submitEditEvent(e, id) {
   var f = e.target;
   var s = +f.s.value, en = +f.e.value, n = +f.n.value, pay = +f.pay.value;
   if (en <= s) return toast("เวลาจบต้องหลังเวลาเริ่ม");
-  act("update_event", {
-    p_event_id: id,
-    p_sport: f.sport.value.trim(),
-    p_venue: f.venue.value.trim(),
-    p_date: f.date.value,
-    p_start: s,
-    p_end: en,
-    p_pay: pay,
-    p_slots: n,
-    p_notice: f.notice.value.trim()
-  }, "แก้ไขงานและบันทึกแจ้งผู้จองแล้ว").then(function () {
+  var lineUrlVal = (f.line_group_url ? f.line_group_url.value.trim() : "") || null;
+
+  readQrAsDataUrl("edit-ev-line-qr-" + id).then(function (qrData) {
+    return act("update_event", {
+      p_event_id: id,
+      p_sport: f.sport.value.trim(),
+      p_venue: f.venue.value.trim(),
+      p_date: f.date.value,
+      p_start: s,
+      p_end: en,
+      p_pay: pay,
+      p_slots: n,
+      p_notice: f.notice.value.trim()
+    }, "แก้ไขงานและบันทึกแจ้งผู้จองแล้ว").then(function () {
+      if (typeof sb !== "undefined" && (qrData || lineUrlVal !== null)) {
+        var patch = { line_group_url: lineUrlVal };
+        if (qrData) patch.line_qr_url = qrData;
+        return sb.from("events").update(patch).eq("id", id);
+      }
+    });
+  }).then(function () {
     editingEventId = null;
+    if (typeof load === "function") return load();
     render();
+  });
+}
+
+function saveLineQrForNewEvent(formEl) {
+  var lineUrlVal = (formEl.line_group_url ? formEl.line_group_url.value.trim() : "") || null;
+  readQrAsDataUrl("ev-line-qr").then(function (qrData) {
+    if (!qrData && !lineUrlVal) return;
+    if (typeof sb === "undefined") return;
+    var sportVal = formEl.sport.value.trim();
+    var dateVal = formEl.date.value;
+    setTimeout(function () {
+      sb.from("events")
+        .select("id")
+        .eq("sport", sportVal)
+        .eq("event_date", dateVal)
+        .order("id", { ascending: false })
+        .limit(1)
+        .then(function (res) {
+          if (res.data && res.data[0]) {
+            var patch = {};
+            if (qrData) patch.line_qr_url = qrData;
+            if (lineUrlVal) patch.line_group_url = lineUrlVal;
+            return sb.from("events").update(patch).eq("id", res.data[0].id);
+          }
+        })
+        .then(function () {
+          if (typeof load === "function") load();
+        });
+    }, 600);
   });
 }
 
@@ -134,18 +185,34 @@ function cancelEventJob(id) {
 
 function org() {
   var h = refereeProfileModalHtml() +
-    '<div class="card"><h3>สร้างงานใหม่</h3><form class="grid" id="f"><label>กีฬา<input name="sport" required placeholder="เช่น ฟุตซอล"></label><label>สนาม<input name="venue" required></label><label>วันที่<input name="date" type="date" required></label><label>เริ่ม (ชม.)<input name="s" type="number" min="0" max="23" value="16" required></label><label>จบ (ชม.)<input name="e" type="number" min="1" max="24" value="18" required></label><label>จำนวนตำแหน่ง<input name="n" type="number" min="1" max="8" value="2" required></label><label>ค่าตอบแทน<input name="pay" type="number" min="0" value="100" required></label><label>&nbsp;<button class="btn" type="submit">เปิดรับสมัคร</button></label></form></div>';
+    '<div class="card"><h3>สร้างงานใหม่</h3>' +
+    '<form class="grid" id="f" onsubmit="saveLineQrForNewEvent(this)">' +
+      '<label>กีฬา<input name="sport" required placeholder="เช่น ฟุตซอล"></label>' +
+      '<label>สนาม<input name="venue" required></label>' +
+      '<label>วันที่<input name="date" type="date" required></label>' +
+      '<label>เริ่ม (ชม.)<input name="s" type="number" min="0" max="23" value="16" required></label>' +
+      '<label>จบ (ชม.)<input name="e" type="number" min="1" max="24" value="18" required></label>' +
+      '<label>จำนวนตำแหน่ง<input name="n" type="number" min="1" max="8" value="2" required></label>' +
+      '<label>ค่าตอบแทน<input name="pay" type="number" min="0" value="100" required></label>' +
+      '<label style="grid-column:1/-1">ลิงก์เข้ากลุ่ม LINE (ไม่บังคับ)<input id="ev-line-url" name="line_group_url" type="url" placeholder="https://line.me/ti/g/..."></label>' +
+      '<label style="grid-column:1/-1">อัปโหลดรูป QR Code กลุ่ม LINE (JPG/PNG)<input id="ev-line-qr" type="file" accept="image/*"></label>' +
+      '<label>&nbsp;<button class="btn" type="submit">เปิดรับสมัคร</button></label>' +
+    '</form></div>';
 
   D.events.slice().reverse().forEach(function (ev) {
     var slots = boardOf(ev.id);
     var bookedPeople = slots.filter(function (b) { return b.user_id; });
     var isCancelled = ev.status === "cancelled";
     var isEditing = editingEventId === ev.id;
+    var hasQr = Boolean(ev.line_qr_url || ev.line_group_url);
 
     h += '<div class="card"><div class="row"><div><h3>' + esc(ev.sport) + (isCancelled ? ' <span class="tag" style="background:var(--red-soft);color:var(--red)">ยกเลิกแล้ว</span>' : '') + '</h3><div class="meta">' + dt(ev.event_date) + " " + ev.start_hour + ".00-" + ev.end_hour + '.00 น. ณ ' + esc(ev.venue) + '</div></div>';
 
     if (!isCancelled) {
-      h += '<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn gold" onclick="startEditEvent(' + ev.id + ')">' + (isEditing ? "ปิดฟอร์มแก้ไข" : "แก้ไขงาน") + '</button><button type="button" class="btn alt" onclick="cancelEventJob(' + ev.id + ')">ยกเลิกงาน</button></div>';
+      var qrViewBtn = hasQr && typeof showLineQrModal === "function"
+        ? '<button type="button" class="btn" style="background:#06c755;border-color:#06c755" onclick="showLineQrModal(' + ev.id + ')">ดู QR กลุ่ม LINE</button>'
+        : '';
+      h += '<div style="display:flex;gap:8px;flex-wrap:wrap">' + qrViewBtn + '<button type="button" class="btn gold" onclick="startEditEvent(' + ev.id + ')">' + (isEditing ? "ปิดฟอร์มแก้ไข" : "แก้ไขงาน") + '</button><button type="button" class="btn alt" onclick="cancelEventJob(' + ev.id + ')">ยกเลิกงาน</button></div>';
     }
     h += '</div>';
 
@@ -175,6 +242,8 @@ function org() {
         '<label>จบ (ชม.)<input name="e" type="number" min="1" max="24" value="' + ev.end_hour + '" required></label>' +
         '<label>จำนวนตำแหน่ง<input name="n" type="number" min="1" max="8" value="' + Math.max(slots.length, 1) + '" required></label>' +
         '<label>ค่าตอบแทน<input name="pay" type="number" min="0" value="' + ev.pay_baht + '" required></label>' +
+        '<label style="grid-column:1/-1">ลิงก์เข้ากลุ่ม LINE<input name="line_group_url" type="url" value="' + esc(ev.line_group_url || "") + '" placeholder="https://line.me/ti/g/..."></label>' +
+        '<label style="grid-column:1/-1">เปลี่ยนรูป QR Code กลุ่ม LINE (เว้นว่างไว้ถ้าใช้รูปเดิม)<input id="edit-ev-line-qr-' + ev.id + '" type="file" accept="image/*"></label>' +
         '<label style="grid-column:1/-1">ข้อความแจ้งผู้ที่จองไว้<input name="notice" placeholder="เช่น เลื่อนเวลาเริ่มเป็น 16.30 น. หรือย้ายไปสนามในร่ม"></label>' +
         '<div style="grid-column:1/-1"><button class="btn" type="submit">บันทึกการแก้ไขและแจ้งผู้จอง</button></div>' +
         '</form>';
