@@ -105,15 +105,16 @@ function startEditEvent(id) {
   render();
 }
 
-function submitEditEvent(e, id) {
+async function submitEditEvent(e, id) {
   e.preventDefault();
   var f = e.target;
   var s = +f.s.value, en = +f.e.value, n = +f.n.value, pay = +f.pay.value;
   if (en <= s) return toast("เวลาจบต้องหลังเวลาเริ่ม");
   var lineUrlVal = (f.line_group_url ? f.line_group_url.value.trim() : "") || null;
 
-  readQrAsDataUrl("edit-ev-line-qr-" + id).then(function (qrData) {
-    return act("update_event", {
+  try {
+    var qrData = await readQrAsDataUrl("edit-ev-line-qr-" + id);
+    await act("update_event", {
       p_event_id: id,
       p_sport: f.sport.value.trim(),
       p_venue: f.venue.value.trim(),
@@ -123,47 +124,65 @@ function submitEditEvent(e, id) {
       p_pay: pay,
       p_slots: n,
       p_notice: f.notice.value.trim()
-    }, "แก้ไขงานและบันทึกแจ้งผู้จองแล้ว").then(function () {
-      if (typeof sb !== "undefined" && (qrData || lineUrlVal !== null)) {
-        var patch = { line_group_url: lineUrlVal };
-        if (qrData) patch.line_qr_url = qrData;
-        return sb.from("events").update(patch).eq("id", id);
-      }
-    });
-  }).then(function () {
+    }, "แก้ไขงานแล้ว");
+
+    var patch = { line_group_url: lineUrlVal };
+    if (qrData) patch.line_qr_url = qrData;
+
+    var up = await sb.from("events").update(patch).eq("id", id);
+    if (up.error) {
+      toast("บันทึกรูปไม่สำเร็จ: " + up.error.message);
+    } else if (qrData || lineUrlVal) {
+      toast("บันทึกรูป QR Code / ลิงก์กลุ่ม LINE สำเร็จ");
+    }
+
     editingEventId = null;
-    if (typeof loadData === "function") return loadData().then(render);
+    if (typeof loadData === "function") {
+      await loadData();
+    }
     render();
-  });
+  } catch (err) {
+    toast("เกิดข้อผิดพลาด: " + err.message);
+  }
 }
 
-function saveLineQrForNewEvent(formEl) {
+async function saveLineQrForNewEvent(formEl) {
   var lineUrlVal = (formEl.line_group_url ? formEl.line_group_url.value.trim() : "") || null;
-  readQrAsDataUrl("ev-line-qr").then(function (qrData) {
-    if (!qrData && !lineUrlVal) return;
-    if (typeof sb === "undefined") return;
-    var sportVal = formEl.sport.value.trim();
-    var dateVal = formEl.date.value;
-    setTimeout(function () {
-      sb.from("events")
-        .select("id")
-        .eq("sport", sportVal)
-        .eq("event_date", dateVal)
-        .order("id", { ascending: false })
-        .limit(1)
-        .then(function (res) {
-          if (res.data && res.data[0]) {
-            var patch = {};
-            if (qrData) patch.line_qr_url = qrData;
-            if (lineUrlVal) patch.line_group_url = lineUrlVal;
-            return sb.from("events").update(patch).eq("id", res.data[0].id);
-          }
-        })
-        .then(function () {
-          if (typeof loadData === "function") return loadData().then(render);
-        });
-    }, 600);
-  });
+  var qrData = await readQrAsDataUrl("ev-line-qr");
+  if (!qrData && !lineUrlVal) return;
+
+  var sportVal = formEl.sport.value.trim();
+  var dateVal = formEl.date.value;
+
+  setTimeout(async function () {
+    var res = await sb.from("events")
+      .select("id")
+      .eq("sport", sportVal)
+      .eq("event_date", dateVal)
+      .order("id", { ascending: false })
+      .limit(1);
+
+    if (res.error) {
+      toast("หางานที่สร้างไม่เจอ: " + res.error.message);
+      return;
+    }
+    if (res.data && res.data[0]) {
+      var patch = {};
+      if (qrData) patch.line_qr_url = qrData;
+      if (lineUrlVal) patch.line_group_url = lineUrlVal;
+
+      var up = await sb.from("events").update(patch).eq("id", res.data[0].id);
+      if (up.error) {
+        toast("บันทึกรูปไม่สำเร็จ: " + up.error.message);
+      } else {
+        toast("แนบ QR Code / ลิงก์กลุ่ม LINE สำเร็จ");
+      }
+      if (typeof loadData === "function") {
+        await loadData();
+        render();
+      }
+    }
+  }, 1000);
 }
 
 function cancelEventJob(id) {
