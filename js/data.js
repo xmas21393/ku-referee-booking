@@ -7,7 +7,7 @@ async function loadData() {
   var q = [
     sb.from("events").select("*").order("event_date").order("start_hour"),
     sb.from("slot_board").select("*").order("position"),
-    sb.from("slots").select("id,position,checked_in,paid,events(id,sport,venue,event_date,start_hour,end_hour,pay_baht,status,cancel_reason)").eq("user_id", me.id),
+    sb.from("slots").select("id,position,checked_in,paid,events(id,sport,venue,event_date,start_hour,end_hour,pay_baht,status,cancel_reason,line_qr_url,line_group_url)").eq("user_id", me.id),
     sb.from("event_notices").select("*").order("created_at", { ascending: false }).limit(50)
   ];
   if (isStaff()) {
