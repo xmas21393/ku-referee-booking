@@ -132,7 +132,7 @@ function submitEditEvent(e, id) {
     });
   }).then(function () {
     editingEventId = null;
-    if (typeof load === "function") return load();
+    if (typeof loadData === "function") return loadData().then(render);
     render();
   });
 }
@@ -160,7 +160,7 @@ function saveLineQrForNewEvent(formEl) {
           }
         })
         .then(function () {
-          if (typeof load === "function") load();
+          if (typeof loadData === "function") return loadData().then(render);
         });
     }, 600);
   });
