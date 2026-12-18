@@ -1,4 +1,4 @@
-/* หน้าของนิสิต: Safe-Guard ป้องกันหน้าจอว่าง + กันเวลาชน + ล็อกยกเลิก 24 ชม. + ปฏิทินมือถือ */
+/* หน้าของนิสิต: ช่องค้นหา ปฏิทินตารางงาน จอง(กันเวลาชน) ยกเลิก(ล็อก24ชม.) เพิ่มลงปฏิทินมือถือ + QR Code กลุ่ม LINE */
 var urgentDaysWindow = 3;
 var jobSearchQuery = "";
 var jobFilterMode = "all";
@@ -97,6 +97,40 @@ function downloadIcsFile(evId, posNo) {
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
   toast("ดาวน์โหลดไฟล์ปฏิทิน (.ics) แล้ว กดเปิดเพื่อเพิ่มลงปฏิทินมือถือ");
+}
+
+function showLineQrModal(eventId) {
+  var ev = safeEvents().find(function (x) { return x.id === +eventId; });
+  if (!ev) return;
+  if (!ev.line_qr_url && !ev.line_group_url) {
+    toast("งานนี้ผู้จัดโครงการยังไม่ได้แนบ QR Code หรือลิงก์กลุ่ม LINE");
+    return;
+  }
+
+  var root = document.getElementById("line-qr-modal-root");
+  if (!root) {
+    root = document.createElement("div");
+    root.id = "line-qr-modal-root";
+    document.body.appendChild(root);
+  }
+
+  var qrImg = ev.line_qr_url
+    ? '<img src="' + ev.line_qr_url + '" alt="LINE Group QR Code" style="width:220px;height:220px;object-fit:contain;border:1px solid var(--line,#dce5df);border-radius:12px;margin:12px auto;display:block;background:#fff;padding:8px">'
+    : '';
+  var linkBtn = ev.line_group_url
+    ? '<a href="' + esc(ev.line_group_url) + '" target="_blank" rel="noopener" class="btn" style="display:block;text-align:center;text-decoration:none;margin-top:8px;background:#06c755;border-color:#06c755">กดเข้ากลุ่ม LINE ทันที</a>'
+    : '';
+
+  root.innerHTML =
+    '<div class="drawer-backdrop" style="justify-content:center;align-items:center;padding:16px" onclick="document.getElementById(\'line-qr-modal-root\').innerHTML=\'\'">' +
+      '<div class="card" style="width:min(360px,92vw);margin:0;text-align:center" onclick="event.stopPropagation()">' +
+        '<h3 style="margin:0 0 4px">เข้ากลุ่ม LINE ประจำงาน</h3>' +
+        '<div class="meta">' + esc(ev.sport) + ' (' + dt(ev.event_date) + ')</div>' +
+        qrImg +
+        linkBtn +
+        '<button type="button" class="btn alt" style="width:100%;margin-top:8px" onclick="document.getElementById(\'line-qr-modal-root\').innerHTML=\'\'">ปิดหน้าต่าง</button>' +
+      '</div>' +
+    '</div>';
 }
 
 function dueBadgeText(diff) {
@@ -259,7 +293,11 @@ function jobs() {
           h += '<div class="slot free"><span class="no">' + b.position + '</span><span class="meta">ว่าง</span>' +
             '<button type="button" class="btn" data-slot-id="' + b.id + '" data-event-id="' + ev.id + '" data-sport="' + esc(ev.sport) + '" data-pos="' + b.position + '" onclick="onBookBtnClick(this)">จองตำแหน่งนี้</button></div>';
         } else if (me && b.user_id === me.id) {
+          var qrBtn = (ev.line_qr_url || ev.line_group_url)
+            ? '<button type="button" class="tag" style="background:#06c755;color:#fff;border:none;cursor:pointer;font-size:0.72rem;padding:2px 6px" onclick="showLineQrModal(' + ev.id + ')">กลุ่ม LINE</button>'
+            : '';
           var calBtns = '<div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:center;margin-top:4px">' +
+            qrBtn +
             '<a href="' + googleCalUrl(ev, b.position) + '" target="_blank" rel="noopener" class="tag" style="text-decoration:none;font-size:0.72rem;padding:2px 6px">+Google Cal</a>' +
             '<button type="button" class="tag pay" style="border:none;cursor:pointer;font-size:0.72rem;padding:2px 6px" onclick="downloadIcsFile(' + ev.id + ',' + b.position + ')">.ics</button></div>';
           var actionHtml = b.checked_in
@@ -333,7 +371,10 @@ function mine() {
       var stBadge = isCancelled ? '<span class="tag" style="background:var(--red-soft);color:var(--red)">งานถูกยกเลิก</span>' : (s.checked_in ? '<span class="tag">เข้าร่วมแล้ว</span>' : '<span class="tag pay">รอเข้าร่วม</span>');
       var payBadge = isCancelled ? "-" : (s.paid ? '<span class="tag">จ่ายแล้ว (' + (e.pay_baht || 0) + ' บ.)</span>' : '<span class="meta">รอจ่าย (' + (e.pay_baht || 0) + ' บ.)</span>');
       var dateLabel = dt(e.event_date) + (!isCancelled && diff >= 0 && diff <= urgentDaysWindow ? ' <span class="urgent-badge">' + esc(dueBadgeText(diff)) + '</span>' : '');
-      rows += "<tr><td>" + dateLabel + "</td><td>" + esc(e.sport) + "</td><td>ตำแหน่ง " + s.position + "</td><td>" + (isCancelled ? 0 : h) + "</td><td>" + stBadge + "</td><td>" + payBadge + "</td></tr>";
+      var lineLink = (!isCancelled && (e.line_qr_url || e.line_group_url))
+        ? ' <button type="button" class="tag" style="background:#06c755;color:#fff;border:none;cursor:pointer;font-size:0.72rem;padding:2px 6px" onclick="showLineQrModal(' + e.id + ')">QR กลุ่ม</button>'
+        : '';
+      rows += "<tr><td>" + dateLabel + "</td><td>" + esc(e.sport) + lineLink + "</td><td>ตำแหน่ง " + s.position + "</td><td>" + (isCancelled ? 0 : h) + "</td><td>" + stBadge + "</td><td>" + payBadge + "</td></tr>";
     });
 
     var reminderHtml = upcomingMine.length
@@ -373,7 +414,12 @@ function book(id, sportName, posNo, eventId) {
     message: "คุณต้องการลงทะเบียนจองตำแหน่งที่ " + (posNo || "") + (sportName ? " (" + sportName + ")" : "") + " ใช่หรือไม่? (โปรดรายงานตัวก่อนแข่ง 30 นาที)",
     confirmText: "ยืนยันจองตำแหน่งนี้",
     tone: "ok",
-    onConfirm: function () { act("book_slot", { p_slot_id: id }, "จองสำเร็จ สามารถกดเพิ่มลงปฏิทินมือถือได้ทันที"); }
+    onConfirm: function () {
+      act("book_slot", { p_slot_id: id }, "จองสำเร็จ สามารถเข้ากลุ่ม LINE และเพิ่มลงปฏิทินมือถือได้ทันที");
+      if (targetEv && (targetEv.line_qr_url || targetEv.line_group_url)) {
+        setTimeout(function () { showLineQrModal(targetEv.id); }, 450);
+      }
+    }
   });
 }
 
